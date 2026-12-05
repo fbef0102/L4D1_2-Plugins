@@ -17,9 +17,9 @@ Fix issues where customized map tank does not spawn, cause the map process break
 		* (L4D1) If all infected team slots are occupied, the tank won't spawn, and survivors can't open the second train door to continue game
 			* infecte team slot = z_max_player_zombies+1
 	* Here is how the plugin fixed
-		1. When map entity tried to spawn trank -> check if tank spawns successfully
-			* commentary_zombie_spawner
-			* info_zombie_spawn
+		1. When some entities tried to spawn trank -> check if tank spawns successfully
+			* [commentary_zombie_spawner](https://developer.valvesoftware.com/wiki/Commentary_zombie_spawner)
+			* [info_zombie_spawn](https://developer.valvesoftware.com/wiki/Info_zombie_spawn)
 		2. If the tank not exist -> kick a fake infected bot to release the slot -> spawn tank again
 		3. If there is no fake infected bot -> try to give real infected player a tank
 </details>
@@ -90,9 +90,9 @@ Fix issues where customized map tank does not spawn, cause the map process break
 		* (L4D1) 特感隊伍位子已滿，Tank無法正確生成，倖存者無法開啟火車第二個門繼續遊戲
 			* 特感隊伍位子 = z_max_player_zombies+1
 	* 此插件如何修輔
-		1. 當地圖實體嘗試生成Tank時 -> 檢查Tank是否已生成成功
-			* commentary_zombie_spawner
-			* info_zombie_spawn
+		1. 當地圖的實體嘗試生成Tank時 -> 檢查Tank是否已生成成功
+			* [commentary_zombie_spawner](https://developer.valvesoftware.com/wiki/Commentary_zombie_spawner)
+			* [info_zombie_spawn](https://developer.valvesoftware.com/wiki/Info_zombie_spawn)
 		2. 如果沒有Tank -> 踢出一個AI特感騰出位子空間 -> 再次生成Tank
 		3. 如果沒有AI特感 -> 嘗試給一位真人特感扮演Tank
 

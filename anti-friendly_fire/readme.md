@@ -1,5 +1,5 @@
 # Description | 內容
-shoot your teammate = shoot yourself
+(Simple version) shoot your teammate = shoot yourself
 
 * Apply to | 適用於
     ```
@@ -54,10 +54,10 @@ shoot your teammate = shoot yourself
         > 顯示造成與受到的友傷以及兇手，有友傷統計
 
     3. [anti-friendly_fire_V2](https://github.com/fbef0102/Game-Private_Plugin/tree/main/L4D_插件/Anti_Griefer_%E9%98%B2%E6%83%A1%E6%84%8F%E8%B7%AF%E4%BA%BA/anti-friendly_fire_V2): shoot teammate = shoot yourself V2
-        > 隊友開槍射你會反彈傷害，第二版本
+        > 反傷插件，多功能版本
         
     4. [anti-friendly_fire_RPG](https://github.com/fbef0102/Game-Private_Plugin/tree/main/L4D_插件/Anti_Griefer_%E9%98%B2%E6%83%A1%E6%84%8F%E8%B7%AF%E4%BA%BA/anti-friendly_fire_RPG): shoot teammate = shoot yourself RPG
-        > 隊友開槍射你會反彈傷害，RPG版本
+        > 反傷插件，多功能版本+計數器
 </details>
 
 * <details><summary>Changelog | 版本日誌</summary>
@@ -85,7 +85,7 @@ shoot your teammate = shoot yourself
 
 - - - -
 # 中文說明
-隊友黑槍會反彈友傷
+ (簡單版) 隊友黑槍會反彈友傷
 
 * 原理
     * 隊友開槍打你，你不會受傷，是開槍者會受到傷害

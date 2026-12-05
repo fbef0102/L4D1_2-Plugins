@@ -41,8 +41,8 @@ Help server to record, make server more fun, and more useful plugins for adm.
     * 車子爆炸啦!
 * <b>[l4d_lasertag](/l4d_lasertag)</b>: Shows a laser for straight-flying fired projectiles
     * 開槍會有子彈光線
-* <b>[anti-friendly_fire](/anti-friendly_fire)</b>: shoot your teammate = shoot yourself.
-    * 隊友黑槍會反彈友傷
+* <b>[anti-friendly_fire](/anti-friendly_fire)</b>: (Simple version) shoot your teammate = shoot yourself
+    * (簡單版) 隊友黑槍會反彈友傷
 * <b>[l4d_afk_commands](/l4d_afk_commands)</b>: Adds commands to let the player spectate and join team. (!afk, !survivors, !infected, etc.),but no abuse.
     * 提供多種命令轉換隊伍陣營 (譬如: !afk, !survivors, !infected), 但不可濫用.
 * <b>[l4d_cso_zombie_Regeneration](/l4d_cso_zombie_Regeneration)</b>: The zombies have grown stronger, now they are able to heal their injuries by standing still without receiving any damage.

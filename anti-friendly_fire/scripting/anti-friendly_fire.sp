@@ -10,7 +10,7 @@ public Plugin myinfo =
 {
 	name = "anti-friendly_fire",
 	author = "HarryPotter",
-	description = "shoot teammate = shoot yourself",
+	description = "(Simple version) shoot your teammate = shoot yourself",
 	version = "2.0-2029/9/16",
 	url = "https://steamcommunity.com/profiles/76561198026784913"
 }
