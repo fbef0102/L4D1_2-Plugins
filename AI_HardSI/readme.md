@@ -8,7 +8,7 @@ Improves the AI behaviour of special infected
     ```
 
 * Image | 圖示
-    * AI Boomer behaviour
+    * AI behaviour
 	<br/>![AI_HardSI_1](image/AI_HardSI_1.gif)
 
 * <details><summary>How does it work?</summary>
@@ -201,6 +201,25 @@ Improves the AI behaviour of special infected
 * Require | 必要安裝
     1. [left4dhooks](https://forums.alliedmods.net/showthread.php?t=321696)
     2. [Actions](https://forums.alliedmods.net/showthread.php?t=336374)
+
+* Directory Structure | 檔案結構
+    ```php
+    /
+    ├── addons/sourcemod/
+    │		├── plugins/
+    │		│	└── AI_HardSI.smx            # Compiled plugin | 已編譯的插件
+    │		└── scripting/                   # Source code | 源碼
+    │			└── AI_HardSI/
+    │			│	│── AI_Smoker.sp
+    │			│	│── AI_Boomer.sp
+    │			│	│── AI_Hunter.sp
+    │			│	│── AI_Spitter.sp
+    │			│	│── AI_Charger.sp
+    │			│	└── AI_Tank.sp
+    │			└── AI_HardSI.sp
+    └── cfg/AI_HardSI/
+            └── aggressive_ai.cfg            # AI aggressive cvars | AI 激進行為設定
+    ```
 
 * <details><summary>Support | 支援插件</summary>
 

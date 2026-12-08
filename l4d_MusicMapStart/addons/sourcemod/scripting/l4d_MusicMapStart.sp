@@ -1,7 +1,7 @@
 #pragma semicolon 1
 #pragma newdecls required
 
-#define PLUGIN_VERSION		"1.5h-2024/1/8"
+#define PLUGIN_VERSION		"1.6h-2026/12/8"
 
 #include <sourcemod>
 #include <sdktools>
@@ -42,8 +42,8 @@ bool
 	g_bClientMuteMp3[MAXPLAYERS+1];
 
 int 
-	g_iMenuPosition[MAXPLAYERS+1] = {0},
-	g_iClientIdx[MAXPLAYERS+1] = {0};
+	g_iMenuPosition[MAXPLAYERS+1] = {0, ...},
+	g_iClientIdx[MAXPLAYERS+1] = {0, ...};
 
 float 
 	g_fSoundVolume[MAXPLAYERS+1],
@@ -55,7 +55,7 @@ Handle
 
 public void OnPluginStart()
 {
-	LoadTranslations("MusicMapStart.phrases");
+	LoadTranslations("l4d_MusicMapStart.phrases");
 	
 	CreateConVar(								"l4d_music_mapstart_version",				PLUGIN_VERSION,	"Plugin version", FCVAR_DONTRECORD);
 	g_hCvarEnable = CreateConVar(				"l4d_music_mapstart_enable",				"1",			"Enable plugin. (1 - On / 0 - Off)", CVAR_FLAGS, true, 0.0, true, 1.0);
@@ -65,7 +65,7 @@ public void OnPluginStart()
 	g_hCvarJoinServerPlay = CreateConVar(		"l4d_music_mapstart_play_joinserver",		"1",			"Play the music to client after player joins server? (1 - Yes, 0 - No)", CVAR_FLAGS, true, 0.0, true, 1.0);
 	g_hCvarJoinServerDelay = CreateConVar(		"l4d_music_mapstart_delay_joinserver",		"3.0",			"Delay (in sec.) playing the music to client after player joins server.", CVAR_FLAGS, true, 0.0);
 	g_hCvarJoinServerMenu = CreateConVar(		"l4d_music_mapstart_showmenu_joinserver",	"0",			"Show !music menu after player joins server? (1 - Yes, 0 - No)", CVAR_FLAGS, true, 0.0, true, 1.0);
-	g_hCvarDownloadMusicNumber = CreateConVar(	"l4d_music_mapstart_download_number",		"3",			"How many random music files to download from 'data/music_mapstart.txt' each map. [0 - all at once]", CVAR_FLAGS, true, 0.0);
+	g_hCvarDownloadMusicNumber = CreateConVar(	"l4d_music_mapstart_download_number",		"3",			"How many random music files to download from 'data/l4d_MusicMapStart.txt' each map. [0 - Download all music files at once]", CVAR_FLAGS, true, 0.0);
 	g_hCvarPlayMusicCoolDown = CreateConVar(	"l4d_music_mapstart_playmusic_cooldown",	"3.0",			"Time in seconds all players can not play music everyone can hear agagin from !music menu. (0=off)", CVAR_FLAGS, true, 0.0);
 	g_hCvarPlayMusicAccess = CreateConVar(		"l4d_music_mapstart_playmusic_access_flag", "", 			"Players with these flags have access to play music that everyone can hear. (Empty = Everyone, -1: Nobody)", CVAR_FLAGS);
 	
@@ -86,7 +86,7 @@ public void OnPluginStart()
 
 	RegConsoleCmd("sm_music", 			Cmd_Music, 			"Music menu");
 	RegAdminCmd("sm_music_update", 	Cmd_MusicUpdate, ADMFLAG_BAN, "Update music list from config");
-	RegConsoleCmd("mp3off", Cmd_MusicOff, "Turn off music when round start/join server");
+	RegConsoleCmd("mp3off", Cmd_MusicOff, "Turn on/off music when round start/join server");
 	RegConsoleCmd("mp3on", Cmd_MusicOn, "Turn on music when round start/join server");
 
 	g_aFileSoundPath = new ArrayList(ByteCountToCells(PLATFORM_MAX_PATH));
@@ -94,7 +94,7 @@ public void OnPluginStart()
 	g_aFileNameTag = new ArrayList(ByteCountToCells(PLATFORM_MAX_PATH));
 	g_aNameTag = new ArrayList(ByteCountToCells(PLATFORM_MAX_PATH));
 	
-	BuildPath(Path_SM, g_sListPath, sizeof(g_sListPath), "data/music_mapstart.txt");
+	BuildPath(Path_SM, g_sListPath, sizeof(g_sListPath), "data/l4d_MusicMapStart.txt");
 
 	HookEvent("round_start", 			Event_RoundStart,	EventHookMode_PostNoCopy);
 	HookEvent("player_spawn", Event_PlayerSpawn,	EventHookMode_PostNoCopy);
@@ -207,8 +207,6 @@ public void OnClientPutInServer(int client)
 {
 	if( IsFakeClient (client) || !g_bEnabled || !g_bCvarJoinServerPlay || PlayMusicRoundStartTimer != null) return;
 
-	g_fPlayMusicTime = 0.0;
-
 	delete g_hJoinServerTimer[client];
 	g_hJoinServerTimer[client] = CreateTimer(g_fCvarJoinServerDelay, Timer_PlayMusicNewPlayer, client);
 }
@@ -246,7 +244,9 @@ Action Cmd_MusicOff(int client, int args)
 	}
 
 	g_bClientMuteMp3[client] = true;
-	PrintToChat(client, "%T", "UnMute", client);
+	StopSoundCustom(client);   // ★ 立即停止正在播放的音乐（全局 + 个人）
+
+	CPrintToChat(client, "%T", "MusicOff", client);
 	return Plugin_Handled;
 }
 
@@ -259,7 +259,7 @@ Action Cmd_MusicOn(int client, int args)
 	}
 
 	g_bClientMuteMp3[client] = false;
-	PrintToChat(client, "%T", "Mute", client);
+	CPrintToChat(client, "%T", "MusicOn", client);
 	return Plugin_Handled;
 }
 
@@ -290,6 +290,7 @@ void Event_PlayerDisconnect(Event event, const char[] name, bool dontBroadcast)
 	g_fSoundVolume[client] = 1.0; // restore defaults.
 	g_iClientIdx[client] = 0;
 	g_iMenuPosition[client] = 0;
+	g_bClientMuteMp3[client] = false;
 }
 
 bool UpdateList(int client = 0)
@@ -304,9 +305,8 @@ bool UpdateList(int client = 0)
 	if( hFile == null )
 	{
 		if (client != 0)
-			PrintToChat(client, "Cannot open config file \"%s\"!", g_sListPath);
+			CPrintToChat(client, "Cannot open config file \"%s\"!", g_sListPath);
 
-		delete hFile;
 		return false;
 	}
 
@@ -319,12 +319,17 @@ bool UpdateList(int client = 0)
 	while( !hFile.EndOfFile() && hFile.ReadLine(buffer, sizeof(buffer)) )
 	{
 		int len = strlen(buffer);
+		if(len == 0 || strncmp(buffer, "//", 2, false) == 0)
+			continue;
+
 		if (buffer[len-1] == '\n')
 			buffer[--len] = '\0';
 		
 		TrimString(buffer); // walkaround against line break bug
 
-		SplitString(buffer, " TAG-", sSoundPath, sizeof(sSoundPath));
+		if(SplitString(buffer, " TAG-", sSoundPath, sizeof(sSoundPath)) == -1)
+			continue;
+
 		g_aFileSoundPath.PushString(sSoundPath);
 		
 		ReplaceString(buffer, sizeof(buffer), sSoundPath, "", false);
@@ -333,12 +338,12 @@ bool UpdateList(int client = 0)
 		g_aFileNameTag.PushString(buffer);
 
 		if (client != 0)
-			PrintToChat(client, "Added: %s - %s", sSoundPath, buffer);
+			CPrintToChat(client, "Added: %s - %s", sSoundPath, buffer);
 	}
 
 	if(g_aFileSoundPath.Length == 0)
 	{
-		if (client != 0) PrintToChat(client, "Why No Any Music? You Fool!!!");
+		if (client != 0) CPrintToChat(client, "Why No Any Music? You Fool!!!");
 	}
 
 	delete hFile;
@@ -372,7 +377,7 @@ void Event_RoundEnd(Event event, const char[] name, bool dontBroadcast)
 Action tmrStart(Handle timer)
 {
 	ResetPlugin();
-	ResetTimer();
+        // ResetTimer();     ← 移除，加入音乐 timer 不应该被回合开始清掉
 
 	if(g_bEnabled && g_bCvarRoundStartPlay)
 	{
@@ -385,27 +390,28 @@ Action tmrStart(Handle timer)
 
 Action Timer_PlayMusicRoundStart(Handle timer)
 {
-	char sPath[PLATFORM_MAX_PATH];
+	if (g_aSoundPath.Length == 0) return Plugin_Continue;
 
+	char sPath[PLATFORM_MAX_PATH];
 	int iRandomIdx = GetRandomInt(0, g_aSoundPath.Length - 1);
 	g_aSoundPath.GetString(iRandomIdx, sPath, sizeof(sPath));
-	for (int j = 1; j <= MaxClients; j++) g_iClientIdx[j] = iRandomIdx;
 
 	for (int j = 1; j <= MaxClients; j++) 
 	{
 		if (IsClientInGame(j) && !IsFakeClient(j))
 		{
-			StopSoundCustom(j);
-			
-			if(!g_bClientMuteMp3[j])
-			{
-				EmitSoundCustom(j, sPath);
-				PrintToChat(j, "%T", "Mute", j);
-				if (g_bCvarJRoundStartMenu)
-					ShowMusicMenu(j, false);
-			}
+			g_iClientIdx[j] = iRandomIdx;
+
+			//StopSoundCustom(j);
+
+			if (g_bCvarJRoundStartMenu)
+				ShowMusicMenu(j, false);
 		}
 	}
+
+	DataPack hPack;
+	CreateDataTimer(0.1, Timer_PlayMusicToAll, hPack);
+	hPack.WriteString(sPath);
 
 	PlayMusicRoundStartTimer = null;
 	return Plugin_Continue;
@@ -413,27 +419,73 @@ Action Timer_PlayMusicRoundStart(Handle timer)
 
 Action Timer_PlayMusicNewPlayer(Handle timer, int client)
 {
+	g_hJoinServerTimer[client] = null;
+
+	if (g_aSoundPath.Length == 0) return Plugin_Continue;
+
 	if (IsClientInGame(client) && !IsFakeClient(client))
 	{
-		char sPath[PLATFORM_MAX_PATH];
-		
-		int iRandomIdx = GetRandomInt(0, g_aSoundPath.Length - 1);
-		g_aSoundPath.GetString(iRandomIdx, sPath, sizeof(sPath));
-		g_iClientIdx[client] = iRandomIdx;
+		g_iClientIdx[client] = GetRandomInt(0, g_aSoundPath.Length - 1);
 
-		StopSoundCustom(client);
+		//StopSoundCustom(client);
 		
 		if(!g_bClientMuteMp3[client])
 		{
-			
-			EmitSoundCustom(client, sPath);
-			if (g_bCvarJoinServerMenu)
-				ShowMusicMenu(client, false);
+			g_hJoinServerTimer[client] = CreateTimer(0.1, Timer_PlayMusicNewPlayer_2, client);
 		}
 	}
 
-	g_hJoinServerTimer[client] = null;
 	return Plugin_Continue;
+}
+
+Action Timer_PlayMusicNewPlayer_2(Handle timer, int client)
+{
+	g_hJoinServerTimer[client] = null;	
+
+	if (IsClientInGame(client))
+	{
+		char sPath[PLATFORM_MAX_PATH];
+		g_aSoundPath.GetString(g_iClientIdx[client], sPath, sizeof(sPath));
+		EmitSoundCustom(client, sPath);
+
+		if (g_bCvarJoinServerMenu)
+			ShowMusicMenu(client, false);
+	}
+
+	return Plugin_Continue;
+}
+
+Action Timer_PlayMusicToAll(Handle timer, DataPack hPack)
+{
+	hPack.Reset();
+	char sPath[PLATFORM_MAX_PATH];
+    hPack.ReadString(sPath, sizeof(sPath));
+
+    for (int j = 1; j <= MaxClients; j++)
+    {
+        if (!IsClientInGame(j) || IsFakeClient(j)) continue;
+
+        if (g_bClientMuteMp3[j]) continue;
+        
+        EmitSoundCustom(j, sPath);
+    }
+	
+    return Plugin_Continue;
+}
+
+Action Timer_EmitSoundToClient(Handle timer, DataPack pack)
+{
+    pack.Reset();
+    char sPath[PLATFORM_MAX_PATH];
+    pack.ReadString(sPath, sizeof(sPath));
+    int client = GetClientOfUserId(pack.ReadCell());
+
+    if (client && IsClientInGame(client) && !IsFakeClient(client))
+    {
+        EmitSoundCustom(client, sPath);
+    }
+
+    return Plugin_Continue;
 }
 
 void ShowMusicMenu(int client, bool forever = true)
@@ -475,10 +527,14 @@ int MenuHandler_MenuMusic(Menu menu, MenuAction action, int param1, int param2)
 					StopSoundCustom(client);
 				}
 				case 2: {
-					StopSoundCustom(client);
+					//StopSoundCustom(client);
 
 					g_aSoundPath.GetString(g_iClientIdx[client], sPath, sizeof(sPath));
-					EmitSoundCustom(client, sPath);
+
+					DataPack pack;
+					CreateDataTimer(0.1, Timer_EmitSoundToClient, pack, TIMER_FLAG_NO_MAPCHANGE);
+					pack.WriteString(sPath);
+					pack.WriteCell(GetClientUserId(client));
 				}
 				case 3: {
 					ShowVolumeMenu(client);
@@ -535,12 +591,16 @@ int MenuHandler_MenuVolume(Menu menu, MenuAction action, int param1, int param2)
 			char sItem[32];
 			char sPath[PLATFORM_MAX_PATH];
 			
-			StopSoundCustom(client);
+			//StopSoundCustom(client);
 			
 			menu.GetItem(ItemIndex, sItem, sizeof(sItem));
 			g_fSoundVolume[client] = StringToFloat(sItem);
 			g_aSoundPath.GetString(g_iClientIdx[client], sPath, sizeof(sPath));
-			EmitSoundCustom(client, sPath);
+			
+			DataPack pack;
+			CreateDataTimer(0.1, Timer_EmitSoundToClient, pack, TIMER_FLAG_NO_MAPCHANGE);
+			pack.WriteString(sPath);
+			pack.WriteCell(GetClientUserId(client));
 			
 			ShowMusicMenu(client);
 		}
@@ -606,18 +666,20 @@ int MenuHandler_MenuPlayMusic(Menu menu, MenuAction action, int param1, int para
 				{
 					if (!IsClientInGame(j) || IsFakeClient(j)) continue;
 
-					StopSoundCustom(j);
-					StopSound(j, SNDCHAN_AUTO, sPath);
-					if(!g_bClientMuteMp3[j])
-					{
-						EmitSoundCustom(j, sPath);
-					}
-
-					CPrintToChat(j, "%T", "Request Song", j, client, sName);
-					g_fPlayMusicTime = GetEngineTime() + g_fCvarPlayMusicCoolDown;
+					//StopSoundCustom(j);
+					//StopSound(j, SNDCHAN_STREAM, sPath);
+					g_iClientIdx[j] = MusicIndex;
 				}
 				
+				// 延迟播放，避免 Stop 和 Emit 同帧
+				DataPack hPack;
+				CreateDataTimer(0.1, Timer_PlayMusicToAll, hPack);
+				hPack.WriteString(sPath);
+
+				CPrintToChatAll("%t", "Request Song", client, sName);
+
 				g_iGlobalPlayMusicIndex = MusicIndex;
+				g_fPlayMusicTime = GetEngineTime() + g_fCvarPlayMusicCoolDown;
 			}
 			else
 			{
@@ -653,13 +715,17 @@ int MenuHandler_MenuChooseMusic(Menu menu, MenuAction action, int param1, int pa
 			menu.GetItem(param2, sItem, sizeof(sItem));
 			int MusicIndex = StringToInt(sItem);
 			
-			StopSoundCustom(client);
+			//StopSoundCustom(client);
 
 			g_aSoundPath.GetString(MusicIndex, sPath, sizeof(sPath));
 			g_iClientIdx[client] = MusicIndex;
 	
-			StopSound(client, SNDCHAN_AUTO, sPath);
-			EmitSoundCustom(client, sPath);
+			//StopSound(client, SNDCHAN_STREAM, sPath);
+
+			DataPack pack;
+			CreateDataTimer(0.1, Timer_EmitSoundToClient, pack, TIMER_FLAG_NO_MAPCHANGE);
+			pack.WriteString(sPath);
+			pack.WriteCell(GetClientUserId(client));
 
 			g_iMenuPosition[client] = menu.Selection; 
 			ShowAllMenu(client, false);
@@ -680,20 +746,31 @@ char[] Translate(int client, const char[] format, any ...)
 void EmitSoundCustom(int client, const char[] sound)
 {
 	float volume = g_fSoundVolume[client];
-	EmitSoundToClient(client, sound, _, SNDCHAN_AUTO, SNDLEVEL_CONVO, _, volume, _, _, _, _, _, _);
+
+	// SNDCHAN_STREAM:
+	// Source 引擎會依頻道編號區分不同類別的聲音（同一個實體在同一個頻道上，新播放的聲音通常會蓋掉舊聲音）。
+	// 專門分配給**串流音訊（如較長的音樂、連續音效）**的頻道，因此不會被其他常見遊戲頻道互相覆蓋
+	//
+	// SNDLEVEL_NONE (0) 的特殊意義：
+	// 告訴引擎「完全關閉 3D 距離衰減與空間定位（Non-spatialized / 2D 音訊）」。
+	// 音樂會以 100% 原始立體聲（Stereo）直接在玩家的耳機/喇叭播放，無論玩家走到地圖哪個角落、距離多遠、或是視角往哪邊轉，音樂的音量與左右聲道平衡都完全不會改變
+	EmitSoundToClient(client, sound, _, SNDCHAN_STREAM, SNDLEVEL_NONE, _, volume, _, _, _, _, _, _);
 }
 
 void StopSoundCustom(int client)
 {
-	static char sPath[PLATFORM_MAX_PATH];
-	if(g_iGlobalPlayMusicIndex >= 0)
+	char sPath[PLATFORM_MAX_PATH];
+	if(g_aSoundPath.Length > g_iGlobalPlayMusicIndex >= 0)
 	{
 		g_aSoundPath.GetString(g_iGlobalPlayMusicIndex, sPath, sizeof(sPath));
-		StopSound(client, SNDCHAN_AUTO, sPath);
+		StopSound(client, SNDCHAN_STREAM, sPath);
 	}
 	
-	g_aSoundPath.GetString(g_iClientIdx[client], sPath, sizeof(sPath));
-	StopSound(client, SNDCHAN_AUTO, sPath);
+	if(g_aSoundPath.Length > g_iClientIdx[client] >= 0)
+	{
+		g_aSoundPath.GetString(g_iClientIdx[client], sPath, sizeof(sPath));
+		StopSound(client, SNDCHAN_STREAM, sPath);
+	}
 }
 
 void ResetPlugin()

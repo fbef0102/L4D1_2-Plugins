@@ -1,0 +1,16 @@
+// Example: 
+// TS_SERVER/SLAM_DUNK.mp3 TAG- SLAM_DUNK
+// ("TS_SERVER/SLAM_DUNK.mp3" is the path of the MP3, relative to "sound" folder.)
+// ("SLAM_DUNK" is the song Name whatever you want)
+// - 
+// 舉例: 
+// TS_SERVER/SLAM_DUNK.mp3 TAG- 灌籃高手
+// ("TS_SERVER/SLAM_DUNK.mp3" 是MP3檔案路徑，不能有中文，相對於 "sound" 資料夾)
+// ("灌籃高手" 是歌曲名，可自己命名寫中文)
+
+TS_SERVER/bgm_1.mp3 TAG- bgm_1 歌曲1
+TS_SERVER/bgm_2.mp3 TAG- bgm_2 歌曲2
+TS_SERVER/bgm_3.mp3 TAG- bgm_3 歌曲3
+TS_SERVER/bgm_4.mp3 TAG- bgm_4 歌曲4
+TS_SERVER/SLAM_DUNK.mp3 TAG- SLAM_DUNK 灌籃高手
+TS_SERVER/Super_Mario.mp3 TAG- Super_Mario 瑪利歐

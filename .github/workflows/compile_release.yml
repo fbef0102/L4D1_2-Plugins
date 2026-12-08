@@ -44,25 +44,31 @@ jobs:
         working-directory: ${{ env.SCRIPTS_PATH }}/
         run: |
           error_files=()
-          for dir in */
+          while IFS= read -r -d '' file
           do
-            dir=${dir%/}
-            if [ -d "$dir" ]; then
-              for file in $dir/scripting/*.sp
-              do
-                if [ -f "$file" ]; then
-                  mkdir -p $dir/plugins
-                  filename=$(basename "$file")
-                  filename=${filename%.*}
-                  echo -e "\nCompiling $file..."
-                  spcomp -O2 -v2 -i "$dir/scripting/include" -i "$SPINCLUDE_PATH" -o "$dir/plugins/$filename.smx" $file || {
-                    error_files+=("$filename")
-                    continue
-                  }
-                fi
-              done
+            filename=$(basename "$file" .sp)
+            # 依路徑判斷輸出位置：將最後一層的 /scripting/ 替換為 /plugins/
+            # 無論前面是 foo/scripting/xxx.sp、foo/addons/sourcemod/scripting/xxx.sp 或其他自訂前綴路徑，都能自動對應輸出到 .../plugins/xxx.smx
+            scripting_dir=$(dirname "$file")
+            parent_dir=$(dirname "$scripting_dir")
+            out_dir="${parent_dir}/plugins"
+            inc_dir="${scripting_dir}/include"
+
+            mkdir -p "$out_dir"
+            echo -e "\nCompiling $file -> $out_dir/$filename.smx..."
+
+            inc_args=(-i "$SPINCLUDE_PATH")
+            if [ -d "$inc_dir" ]; then
+              inc_args+=(-i "$inc_dir")
             fi
-          done
+
+            spcomp -O2 -v2 "${inc_args[@]}" -o "$out_dir/$filename.smx" "$file" || {
+              error_files+=("$filename")
+              continue
+            }
+          # 只要抓直接位在 scripting 目錄底下第一層的 .sp 檔(排除 scripting 裡面的子資料夾)
+          done < <(find . -regextype posix-extended -type f -regex '\./.*/scripting/[^/]+\.sp$' -not -path '*/scripting_1.12/*' -print0)
+
           if [ "${#error_files[*]}" -gt 0 ]; then
             echo -e "\n${#error_files[*]} plugin(s) failed to compile:"
             printf '  \n%s' "${error_files[*]}"
@@ -90,7 +96,7 @@ jobs:
   release:
     name: Release
     needs: build
-    if: always() && github.ref_name == 'master'
+    if: success() && github.ref_name == 'master'
     runs-on: ubuntu-latest
 
     steps:

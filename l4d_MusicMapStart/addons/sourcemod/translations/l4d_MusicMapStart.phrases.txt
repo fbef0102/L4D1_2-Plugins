@@ -28,19 +28,19 @@
 		"chi"		"下个音乐音量："
 		"zho"		"下個音樂音量:"
 	}
-	"Mute"
+	"MusicOn"
 	{
-		"en"		"[Music] type !mp3off to mute round start music"
-		"ru"		"[Музыка] Введите !mp3off для отключения музыки"
-		"chi"		"[音乐] 输入!mp3off 关闭回合音乐"
-		"zho"		"[音樂] 輸入!mp3off 關閉回合音樂"
+		"en"		"[Music] Music is now On! Type {lightgreen}!mp3off{default} to mute round start music"
+		"ru"		"[Музыка] Музыка играет! Введите {lightgreen}!mp3off{default} для отключения музыки"
+		"chi"		"[音乐] 音乐已开启! 输入 {lightgreen}!mp3off{default} 关闭回合音乐"
+		"zho"		"[音樂] 音樂已開啟! 輸入 {lightgreen}!mp3off{default} 關閉回合音樂"
 	}
-	"UnMute"
+	"MusicOff"
 	{
-		"en"		"[Music] type !mp3on to unmute round start music"
-		"ru"		"[Музыка] Введите !mp3on для включения музыки"
-		"chi"		"[音乐] 输入!mp3on 开启回合音乐"
-		"zho"		"[音樂] 輸入!mp3on 開啟回合音樂"
+		"en"		"[Music] Music is now Off! Type {lightgreen}!mp3on{default} to unmute round start music"
+		"ru"		"[Музыка] Музыка выключена! Введите {lightgreen}!mp3on{default} для включения музыки"
+		"chi"		"[音乐] 音乐已关闭! 输入 {lightgreen}!mp3on{default} 开启回合音乐"
+		"zho"		"[音樂] 音樂已關閉! 輸入 {lightgreen}!mp3on{default} 開啟回合音樂"
 	}
 	"ChooseMusic"
 	{
@@ -67,8 +67,8 @@
 	{
 		"en"		"[Music] {olive}%N{default} use {lightgreen}!music{default} to choose a tracker: {green}%s"
 		"ru"		"[Музыка] {olive}%N{default}, используйте {lightgreen}!music{default} для выбора трека: {green}%s"
-		"chi"		"[音乐] {olive}%N{default} 使用{lightgreen}!music{default}点歌: {green}%s"
-		"zho"		"[音樂] {olive}%N{default} 使用{lightgreen}!music{default}點歌: {green}%s"
+		"chi"		"[音乐] {olive}%N{default} 使用 {lightgreen}!music{default} 点歌: {green}%s"
+		"zho"		"[音樂] {olive}%N{default} 使用 {lightgreen}!music{default} 點歌: {green}%s"
 	}
 	"Too quickly"
 	{

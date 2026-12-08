@@ -25,6 +25,22 @@ Download and play custom music in game
 		* 🟥 需[自備網空且支援FastDL](https://developer.valvesoftware.com/wiki/Zh/FastDL)，否則此插件會無效 (不知道什麼是FastDL請自行Google)
 	2. [[INC] Multi Colors](https://github.com/fbef0102/L4D1_2-Plugins/releases/tag/Multi-Colors)
 
+* Directory Structure | 檔案結構
+	```php
+	/
+	├── addons/sourcemod/
+	│		├── data/
+	│		│	└── l4d_MusicMapStart.txt               # Music list | 設置音樂清單
+	│		├── plugins/
+	│		│	└── l4d_MusicMapStart.smx            # Compiled plugin | 已編譯的插件
+	│		├── scripting/
+	│		│	└── l4d_MusicMapStart.sp             # Source code | 源碼
+	│		└── translations/
+	│			└── l4d_MusicMapStart.phrases.txt    # Multi-language translation | 翻譯多國語言
+	└── sound/TS_SERVER/
+			└── xxxx.mp3                             # Music file | 音樂檔案
+	```
+
 * <details><summary>Support | 支援插件</summary>
 
 	1. [l4d_force_client_custom_download](https://github.com/fbef0102/Game-Private_Plugin/tree/main/L4D_%E6%8F%92%E4%BB%B6/Player_%E7%8E%A9%E5%AE%B6/l4d_force_client_custom_download): Force player to download your server's custom content
@@ -41,7 +57,7 @@ Download and play custom music in game
 		// Delay (in sec.) playing the music on round starts.
 		l4d_music_mapstart_delay_roundstart "1.0"
 
-		// How many random music files to download from 'data/music_mapstart.txt' each map. [0 - all at once]
+		// How many random music files to download from 'data/l4d_MusicMapStart.txt' each map. [0 - Download all music files at once]
 		l4d_music_mapstart_download_number "3"
 
 		// Enable plugin. (1 - On / 0 - Off)
@@ -90,16 +106,6 @@ Download and play custom music in game
 		```
 </details>
 
-* <details><summary>Data Example</summary>
-
-	* [addons/sourcemod/data/music_mapstart.txt](addons/sourcemod/data/music_mapstart.txt)
-		```php
-		// "TS_SERVER/SLAM_DUNK.mp3" is the path of the MP3, relative to "sound" folder.
-		// "SLAM_DUNK" is the song Name whatever you want
-		TS_SERVER/SLAM_DUNK.mp3 TAG- SLAM_DUNK
-		```
-</details>
-
 * <details><summary>How do I add music</summary>
 
 	1. Preparation of mp3 files
@@ -119,7 +125,7 @@ Download and play custom music in game
     		* If L4D1, ```Left 4 Dead Dedicated Server/left4dead```
     		* If L4D2, ```Left 4 Dead 2 Dedicated Server/left4dead2```
 		* Copy YOUR MP3 files to sound/TS_SERVER folder.
-		* Add the path of the MP3 to the main config file [addons/sourcemod/data/music_mapstart.txt](addons/sourcemod/data/music_mapstart.txt). The path has to be put relative to the sound folder.
+		* Add the path of the MP3 to the main config file [addons/sourcemod/data/l4d_MusicMapStart.txt](addons/sourcemod/data/l4d_MusicMapStart.txt). The path has to be put relative to the sound folder.
 		* Prepare [your content-server for FastDL](https://developer.valvesoftware.com/wiki/FastDL), if you don't know what "FastDL" is, please google it
 
 	3. Setup server to work with downloadable content
@@ -156,12 +162,12 @@ Download and play custom music in game
 		<br/>![l4d_MusicMapStart_3](image/l4d_MusicMapStart_3.jpg)
 </details>
 
-* Translation Support | 支援翻譯
-	```
-	translations/MusicMapStart.phrases.txt
-	```
-
 * <details><summary>Changelog | 版本日誌</summary>
+
+    * 1.6h (2026-12-8)
+		* SNDCHAN_AUTO -> SNDCHAN_STREAM
+		* SNDLEVEL_CONVO -> SNDLEVEL_NONE
+		* Update translation
 
     * 1.5h (2024-1-8)
 		* Improve Code
@@ -190,6 +196,8 @@ Download and play custom music in game
 
 * 原理
     * 播放MP3歌曲，可以播放自製的音樂
+	* 每回合開始之後，隨機播放音樂
+	* 玩家連線伺服器之後，隨機播放音樂
 	* 也可以輸入```!music```使用點歌系統，全體玩家能聽到
 
 * <details><summary>指令中文介紹 (點我展開)</summary>
@@ -252,16 +260,6 @@ Download and play custom music in game
 		```
 </details>
 
-* <details><summary>Data設定範例</summary>
-	
-	* [addons/sourcemod/data/music_mapstart.txt](addons/sourcemod/data/music_mapstart.txt)
-		```php
-		// "TS_SERVER/SLAM_DUNK.mp3" 是MP3檔案路徑，不能有中文，相對於 "sound" 資料夾
-		// "灌籃高手" 是歌曲名，可自己命名寫中文
-		TS_SERVER/SLAM_DUNK.mp3 TAG- 灌籃高手
-		```
-</details>
-
 * <details><summary>如何添加新音樂</summary>
 
 	1. MP3文件的準備
@@ -283,7 +281,7 @@ Download and play custom music in game
     		* 如果你是 L4D1，```Left 4 Dead Dedicated Server/left4dead```
     		* 如果你是 L4D2，```Left 4 Dead 2 Dedicated Server/left4dead2```
 		* 將您的 MP3 文件複製到 ```sound/TS_SERVER``` 資料夾。
-		* 將音樂檔案的路徑添加到主配置文件[addons/sourcemod/data/music_mapstart.txt](addons/sourcemod/data/music_mapstart.txt)。路徑必須相對於sound資料夾，需寫上副檔名。
+		* 將音樂檔案的路徑添加到主配置文件[addons/sourcemod/data/l4d_MusicMapStart.txt](addons/sourcemod/data/l4d_MusicMapStart.txt)。路徑必須相對於sound資料夾，需寫上副檔名。
 		* 準備[你的網空並可以支援FastDL](https://developer.valvesoftware.com/wiki/Zh/FastDL), 不知道什麼是FastDL請自行Google
 
 	3. 設置服務器以處理可下載的內容
