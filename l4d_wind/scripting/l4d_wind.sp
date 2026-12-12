@@ -3,6 +3,7 @@
 #include <sourcemod>
 #include <sdktools>
 #include <adminmenu>
+#include <left4dhooks>
 #include <l4d_CreateSurvivorBot>
 
 public Plugin myinfo = 
@@ -10,7 +11,7 @@ public Plugin myinfo =
 	name = "Add a survivor bot + Teleport an alive player",
 	author = "Harry Potter",
 	description = "Create a survivor bot + teleport an alive player in game",
-	version = "1.8-2025/11/8",
+	version = "1.9-2026/12/12",
 	url = "https://steamcommunity.com/profiles/76561198026784913"
 }
 
@@ -87,7 +88,7 @@ Action sm_addabot(int client, int args)
 	return Plugin_Handled;
 }
 
-public Action sm_teleport(int client, int args)
+Action sm_teleport(int client, int args)
 {
 	if(client == 0) return Plugin_Handled;
 	
@@ -131,7 +132,7 @@ bool SetTeleportEndPoint(int client, float vPos[3])
 
 void PerformTeleport(int client, int target, float pos[3], bool addbot = false)
 {
-	pos[2] += 5.0;
+	//pos[2] += 5.0;
 	TeleportEntity(target, pos, NULL_VECTOR, NULL_VECTOR);
 	
 	if(addbot)
@@ -144,12 +145,12 @@ void PerformTeleport(int client, int target, float pos[3], bool addbot = false)
 	}
 }
 
-public bool TraceEntityFilterPlayer(int entity, int contentsMask)
+bool TraceEntityFilterPlayer(int entity, int contentsMask)
 {
 	return entity > MaxClients || !entity;
 } 
 
-public void OnCvarTopMenuChanged(ConVar convar, const char[] oldValue, const char[] newValue)
+void OnCvarTopMenuChanged(ConVar convar, const char[] oldValue, const char[] newValue)
 {
 	if(g_cvAddTopMenu.BoolValue)
 	{
@@ -433,19 +434,19 @@ int MenuHandler_MenuList2(Menu menu, MenuAction action, int param1, int param2)
 
 			if( target && IsClientInGame(target) && IsPlayerAlive(target))
 			{
-				if( GetEntProp(target, Prop_Send, "m_isHangingFromLedge") ) 
-				{
-					PrintToChat(client, "[TS] %T", "l4d_wind_8", client, target);
-				}
-				else if (GetClientTeam(target) == 2 && GetInfectedAttacker(target) > 0)
-				{
-					PrintToChat(client, "[TS] %T", "l4d_wind_9", client, target);
-				}
-				else if (GetClientTeam(target) == 3 && L4D_GetSurvivorVictim(target) > 0)
-				{
-					PrintToChat(client, "[TS] %T", "l4d_wind_10", client, target);
-				}
-				else
+				//if( GetEntProp(target, Prop_Send, "m_isHangingFromLedge") ) 
+				//{
+				//	PrintToChat(client, "[TS] %T", "l4d_wind_8", client, target);
+				//}
+				//else if (GetClientTeam(target) == 2 && GetInfectedAttacker(target) > 0)
+				//{
+				//	PrintToChat(client, "[TS] %T", "l4d_wind_9", client, target);
+				//}
+				//else if (GetClientTeam(target) == 3 && L4D_GetSurvivorVictim(target) > 0)
+				//{
+				//	PrintToChat(client, "[TS] %T", "l4d_wind_10", client, target);
+				//}
+				//else
 				{
 					char sUserId[16];
 					menu.GetItem(ItemIndex, sUserId, sizeof sUserId);
@@ -481,6 +482,61 @@ int MenuHandler_MenuList2(Menu menu, MenuAction action, int param1, int param2)
 
 					if(canTeleport)
 					{
+						if (GetClientTeam(target) == 2)
+						{
+							if( GetEntProp(target, Prop_Send, "m_isHangingFromLedge") ) 
+							{
+								L4D_ReviveSurvivor(target);
+							}
+							else
+							{
+								int inf_attacker;
+								if(g_bL4D2Version)
+								{
+									//inf_attacker = GetEntPropEnt(target, Prop_Send, "m_jockeyAttacker"); /* Jockey */
+									if (inf_attacker <= 0) inf_attacker = GetEntPropEnt(target, Prop_Send, "m_pummelAttacker");
+									if (inf_attacker <= 0) inf_attacker = GetEntPropEnt(target, Prop_Send, "m_carryAttacker");
+									if (inf_attacker <= 0) inf_attacker = L4D2_GetQueuedPummelAttacker(target);
+								}
+
+								if (inf_attacker <= 0) inf_attacker = GetEntPropEnt(target, Prop_Send, "m_pounceAttacker");
+								//if (inf_attacker <= 0) inf_attacker = GetEntPropEnt(target, Prop_Send, "m_tongueOwner");
+								
+								if (inf_attacker > 0)
+								{
+									PerformTeleport(client, inf_attacker, g_pos[client]);
+								}
+							}
+						}
+						else if (GetClientTeam(target) == 3)
+						{
+							int sur_victim;
+							if(g_bL4D2Version)
+							{
+								sur_victim = GetEntPropEnt(target, Prop_Send, "m_jockeyVictim");
+								if (sur_victim > 0)
+								{
+									sur_victim = GetEntPropEnt(target, Prop_Send, "m_jockeyVictim"); /* Jockey */
+									PerformTeleport(client, sur_victim, g_pos[client]);
+									PrintToChat(client, "[TS] %T", "l4d_wind_12", client, target);
+									MenuClientsToTeleport(client);
+
+									return 0;
+								}
+								if (sur_victim <= 0) sur_victim = GetEntPropEnt(target, Prop_Send, "m_pummelVictim");
+								if (sur_victim <= 0) sur_victim = GetEntPropEnt(target, Prop_Send, "m_carryVictim");
+								if (sur_victim <= 0) sur_victim = L4D2_GetQueuedPummelVictim(target);
+							}
+
+							if (sur_victim <= 0) sur_victim = GetEntPropEnt(target, Prop_Send, "m_pounceVictim");
+							if (sur_victim <= 0) sur_victim = GetEntPropEnt(target, Prop_Send, "m_tongueVictim");
+							
+							if (sur_victim > 0)
+							{
+								PerformTeleport(client, sur_victim, g_pos[client]);
+							}
+						}
+
 						PerformTeleport(client, target, g_pos[client]);
 						PrintToChat(client, "[TS] %T", "l4d_wind_12", client, target);
 					}
@@ -500,91 +556,4 @@ int MenuHandler_MenuList2(Menu menu, MenuAction action, int param1, int param2)
 	}
 
 	return 0;
-}
-
-int L4D_GetSurvivorVictim(int client)
-{
-	int victim;
-
-	if(g_bL4D2Version)
-	{
-		/* Charger */
-		victim = GetEntPropEnt(client, Prop_Send, "m_pummelVictim");
-		if (victim > 0)
-		{
-			return victim;
-		}
-
-		victim = GetEntPropEnt(client, Prop_Send, "m_carryVictim");
-		if (victim > 0)
-		{
-			return victim;
-		}
-
-		/* Jockey */
-		victim = GetEntPropEnt(client, Prop_Send, "m_jockeyVictim");
-		if (victim > 0)
-		{
-			return victim;
-		}
-	}
-
-    /* Hunter */
-	victim = GetEntPropEnt(client, Prop_Send, "m_pounceVictim");
-	if (victim > 0)
-	{
-		return victim;
- 	}
-
-    /* Smoker */
- 	victim = GetEntPropEnt(client, Prop_Send, "m_tongueVictim");
-	if (victim > 0)
-	{
-		return victim;
-	}
-
-	return -1;
-}
-
-int GetInfectedAttacker(int client)
-{
-	int attacker;
-
-	if(g_bL4D2Version)
-	{
-		/* Charger */
-		attacker = GetEntPropEnt(client, Prop_Send, "m_pummelAttacker");
-		if (attacker > 0)
-		{
-			return attacker;
-		}
-
-		attacker = GetEntPropEnt(client, Prop_Send, "m_carryAttacker");
-		if (attacker > 0)
-		{
-			return attacker;
-		}
-		/* Jockey */
-		attacker = GetEntPropEnt(client, Prop_Send, "m_jockeyAttacker");
-		if (attacker > 0)
-		{
-			return attacker;
-		}
-	}
-
-	/* Hunter */
-	attacker = GetEntPropEnt(client, Prop_Send, "m_pounceAttacker");
-	if (attacker > 0)
-	{
-		return attacker;
-	}
-
-	/* Smoker */
-	attacker = GetEntPropEnt(client, Prop_Send, "m_tongueOwner");
-	if (attacker > 0)
-	{
-		return attacker;
-	}
-
-	return -1;
 }

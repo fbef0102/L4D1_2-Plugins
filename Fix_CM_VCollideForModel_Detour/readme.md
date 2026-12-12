@@ -13,12 +13,9 @@ Fixed server crash caused by zero pointer of model_t passed to ```CM_VCollideFor
 
 * How does it fix?
 	* More details in [crash_data](crash_data/) folder
-	* Windows
-		```c
-		engine.dll + 0x1d024
-		engine.dll + 0x416f3
-		engine.dll + 0x1acbf
-		```
+	* L4D1's CM_VCollideForModel reads model->type with no NULL check (L4D2 has one).
+		* A func_* spawned SOLID_VPHYSICS or SOLID_BSP with `no "model"` key gets model index 0 and a NULL model_t, so the first trace that touches it (a common's path check, a hull trace, a bullet) segfaults the server crash
+		* Ported L4D2 maps carry the trap because L4D2 never crashed on it
 	* Linux
 		```c
 		engine.so!CM_VCollideForModel(int, model_t const*) + 0x19
@@ -42,12 +39,8 @@ Fixed server crash caused by zero pointer of model_t passed to ```CM_VCollideFor
 
 * 原理
 	* 想看更多細節查看資料夾: [crash_data](crash_data/)
-	* Windows 崩潰推疊
-		```c
-		engine.dll + 0x1d024
-		engine.dll + 0x416f3
-		engine.dll + 0x1acbf
-		```
+	* 因 L4D1 Engine 內 CM_VCollideForModel 未做 NULL 判斷，無 model 鍵值的 func_* 實體（SOLID_VPHYSICS / SOLID_BSP）在被任何 Trace 射線擊中時會引發 segfault 崩潰
+		* L4D2 無此問題，故移植二代地圖常包含此漏洞
 	* Linux 崩潰推疊
 		```c
 		engine.so!CM_VCollideForModel(int, model_t const*) + 0x19

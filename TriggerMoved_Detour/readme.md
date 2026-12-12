@@ -13,10 +13,6 @@ Fix Crash ```CM_TriggerWorldSpaceBounds()``` null pointer
 
 * How does it fix?
 	* More details in [crash_data](crash_data/) folder
-	* Windows
-		```c
-		engine.dll + 0x20fc9a
-		```
 	* Linux
 		```c
 		engine_srv.so!SV_TriggerMoved(edict_t*, bool) + 0x5e
@@ -37,10 +33,6 @@ Fix Crash ```CM_TriggerWorldSpaceBounds()``` null pointer
 
 * 原理
 	* 想看更多細節查看資料夾: [crash_data](crash_data/)
-	* Windows 崩潰推疊
-		```c
-		engine.dll + 0x20fc9a
-		```
 	* Linux 崩潰推疊
 		```c
 		engine_srv.so!SV_TriggerMoved(edict_t*, bool) + 0x5e

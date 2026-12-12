@@ -13,10 +13,6 @@ Fix Crash ```CTriggerTraceEnum::EnumEntity``` null pointer
 
 * How does it fix?
 	* More details in [crash_data](crash_data/) folder
-	* Windows
-		```c
-		server.dll + 0x10684
-		```
 	* Linux
 		```c
 		server_srv.so!CTriggerTraceEnum::EnumEntity(I HandleEntity*) + 0x46
@@ -37,10 +33,6 @@ Fix Crash ```CTriggerTraceEnum::EnumEntity``` null pointer
 
 * 原理
 	* 想看更多細節查看資料夾: [crash_data](crash_data/)
-	* Windows 崩潰推疊
-		```c
-		server.dll + 0x10684
-		```
 	* Linux 崩潰推疊
 		```c
 		server_srv.so!CTriggerTraceEnum::EnumEntity(I HandleEntity*) + 0x46

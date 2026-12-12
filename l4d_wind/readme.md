@@ -14,7 +14,19 @@ Create a survivor bot in game + Teleport player
 </Chargedetails>
 
 * Require | 必要安裝
-	1. [l4d_CreateSurvivorBot](/l4d_CreateSurvivorBot)
+	1. [left4dhooks](https://forums.alliedmods.net/showthread.php?t=321696)
+	2. [l4d_CreateSurvivorBot](/l4d_CreateSurvivorBot)
+
+* Directory Structure | 檔案結構
+	```php
+    /
+    ├── plugins/
+    │   └── l4d_wind.smx            # Compiled plugin | 已編譯的插件
+    ├── scripting/
+    │   └── l4d_wind.sp             # Source code | 源碼
+    └── translations/
+        └── l4d_wind.phrases.txt    # Multi-language translation | 翻譯多國語言
+    ```
 
 * <details><summary>ConVar | 指令</summary>
 
@@ -46,11 +58,6 @@ Create a survivor bot in game + Teleport player
 		```
 </details>
 
-* Translation Support | 支援翻譯
-	```
-	translations/l4d_wind.phrases.txt
-	```
-
 * <details><summary>Similar Plugin | 相似插件</summary>
 
 	1. [l4d_teleport_call](https://github.com/fbef0102/Game-Private_Plugin/tree/main/L4D_插件/Survivor_人類/l4d_teleport_call): Teleport Call Menu
@@ -59,6 +66,10 @@ Create a survivor bot in game + Teleport player
 
 * <details><summary>Changelog | 版本日誌</summary>
 
+	* v1.9 (2026-12-12)
+		* Require left4dhooks
+		* Revive survivors who are hanging from ledge before teleporting
+	
 	* v1.8 (2025-11-8)
 		* Require l4d_CreateSurvivorBot
 
