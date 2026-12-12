@@ -195,6 +195,10 @@ public Action OnClientCommand(int client, int args)
 			{
 				if (strncmp(command,"sm_",3,false)!=0) return Plugin_Continue; // sm_* commands, like sm_admin etc.
 			}
+			default:
+			{
+				return Plugin_Continue;
+			}
 		}
 		afkResetTimers(client);
 	}
