@@ -63,6 +63,9 @@ Handle afkCheckThreadTimer;
 public void OnPluginStart()
 {
 	LoadTranslations("L4DVSAutoSpectateOnAFK.phrases");
+
+	AddCommandListener(Command_Say, "say");
+    AddCommandListener(Command_Say, "say_team");
 	
 	// Changed teams
 	HookEvent("player_team", afkChangedTeam);
@@ -205,10 +208,11 @@ public Action OnClientCommand(int client, int args)
 	return Plugin_Continue;
 }
 
-public void OnClientSayCommand_Post(int client, const char[] command, const char[] sArgs)
+Action Command_Say(int client, const char[] command, int argc)
 {
-	if(g_bSayResetTime && client && IsClientInGame(client) && !IsFakeClient(client))
+    if(g_bSayResetTime && client && IsClientInGame(client) && !IsFakeClient(client))
 		afkResetTimers(client);
+	return Plugin_Continue;
 }
 
 void Event_RoundStart (Event event, const char[] name, bool dontBroadcast)
