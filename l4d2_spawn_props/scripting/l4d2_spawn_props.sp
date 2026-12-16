@@ -1305,7 +1305,7 @@ int MenuHandler_ModelList(Menu menu, MenuAction action, int param1, int param2)
 			{
 				float VecOrigin[3];
 				float VecAngles[3];
-				int prop = CreateEntityByName("prop_physics_override");
+				int prop = CreateEntityByName("prop_car_alarm");
 				DispatchKeyValue(prop, "model", model);
 				DispatchKeyValue(prop, "targetname", "l4d2_spawn_props_object");
 				GetClientEyePosition(param1, VecOrigin);
@@ -1947,38 +1947,49 @@ void DisplayRotateMenu(int client)
 	menu.SetTitle("%T", "Rotate", client);
 	menu.AddItem("rotate0_1x", Translate(client, "%t", "Rotate 0.1 degree (X axys)"));
 	menu.AddItem("rotate1x", Translate(client, "%t", "Rotate 1 degree (X axys)"));
-	menu.AddItem("rotate-0_1x", Translate(client, "%t", "Back 0.1 degree (X axys)"));
-	menu.AddItem("rotate-1x", Translate(client, "%t", "Back 1 degree (X axys)"));
 	menu.AddItem("rotate10x", Translate(client, "%t", "Rotate 10 degree (X axys)"));
-	menu.AddItem("rotate-10x", Translate(client, "%t", "Back 10 degree (X axys)"));
 	menu.AddItem("rotate15x", Translate(client, "%t", "Rotate 15 degree (X axys)"));
-	menu.AddItem("rotate-15x", Translate(client, "%t", "Back 15 degree (X axys)"));
 	menu.AddItem("rotate45x", Translate(client, "%t", "Rotate 45 degree (X axys)"));
 	menu.AddItem("rotate90x", Translate(client, "%t", "Rotate 90 degree (X axys)"));
 	menu.AddItem("rotate180x", Translate(client, "%t", "Rotate 180 degree (X axys)"));
+	menu.AddItem("rotate-0_1x", Translate(client, "%t", "Back 0.1 degree (X axys)"));
+	menu.AddItem("rotate-1x", Translate(client, "%t", "Back 1 degree (X axys)"));
+	menu.AddItem("rotate-10x", Translate(client, "%t", "Back 10 degree (X axys)"));
+	menu.AddItem("rotate-15x", Translate(client, "%t", "Back 15 degree (X axys)"));
+	menu.AddItem("", Translate(client, "%t", "nothing"));
+	menu.AddItem("", Translate(client, "%t", "nothing"));
+	menu.AddItem("", Translate(client, "%t", "nothing"));
+
 	menu.AddItem("rotate0_1y", Translate(client, "%t", "Rotate 0.1 degree (Y axys)"));
 	menu.AddItem("rotate1y", Translate(client, "%t", "Rotate 1 degree (Y axys)"));
-	menu.AddItem("rotate-0_1y", Translate(client, "%t", "Back 0.1 degree (Y axys)"));
-	menu.AddItem("rotate-1y", Translate(client, "%t", "Back 1 degree (Y axys)"));
 	menu.AddItem("rotate10y", Translate(client, "%t", "Rotate 10 degree (Y axys)"));
-	menu.AddItem("rotate-10y", Translate(client, "%t", "Back 10 degree (Y axys)"));
 	menu.AddItem("rotate15y", Translate(client, "%t", "Rotate 15 degree (Y axys)"));
-	menu.AddItem("rotate-15y", Translate(client, "%t", "Back 15 degree (Y axys)"));
 	menu.AddItem("rotate45y", Translate(client, "%t", "Rotate 45 degree (Y axys)"));
 	menu.AddItem("rotate90y", Translate(client, "%t", "Rotate 90 degree (Y axys)"));
 	menu.AddItem("rotate180y", Translate(client, "%t", "Rotate 180 degree (Y axys)"));
+	menu.AddItem("rotate-0_1y", Translate(client, "%t", "Back 0.1 degree (Y axys)"));
+	menu.AddItem("rotate-1y", Translate(client, "%t", "Back 1 degree (Y axys)"));
+	menu.AddItem("rotate-10y", Translate(client, "%t", "Back 10 degree (Y axys)"));
+	menu.AddItem("rotate-15y", Translate(client, "%t", "Back 15 degree (Y axys)"));
+	menu.AddItem("", Translate(client, "%t", "nothing"));
+	menu.AddItem("", Translate(client, "%t", "nothing"));
+	menu.AddItem("", Translate(client, "%t", "nothing"));
+
 	menu.AddItem("rotate0_1z", Translate(client, "%t", "Rotate 0.1 degree (Z axys)"));
 	menu.AddItem("rotate1z", Translate(client, "%t", "Rotate 1 degree (Z axys)"));
-	menu.AddItem("rotate-0_1z", Translate(client, "%t", "Back 0.1 degree (Z axys)"));
-	menu.AddItem("rotate-1z", Translate(client, "%t", "Back 1 degree (Z axys)"));
 	menu.AddItem("rotate10z", Translate(client, "%t", "Rotate 10 degree (Z axys)"));
-	menu.AddItem("rotate-10z", Translate(client, "%t", "Back 10 degree (Z axys)"));
 	menu.AddItem("rotate15z", Translate(client, "%t", "Rotate 15 degree (Z axys)"));
-	menu.AddItem("rotate-15z", Translate(client, "%t", "Back 15 degree (Z axys)"));
 	menu.AddItem("rotate45z", Translate(client, "%t", "Rotate 45 degree (Z axys)"));
 	menu.AddItem("rotate90z", Translate(client, "%t", "Rotate 90 degree (Z axys)"));
 	menu.AddItem("rotate180z", Translate(client, "%t", "Rotate 180 degree (Z axys)"));
-	
+	menu.AddItem("rotate-0_1z", Translate(client, "%t", "Back 0.1 degree (Z axys)"));
+	menu.AddItem("rotate-1z", Translate(client, "%t", "Back 1 degree (Z axys)"));
+	menu.AddItem("rotate-10z", Translate(client, "%t", "Back 10 degree (Z axys)"));
+	menu.AddItem("rotate-15z", Translate(client, "%t", "Back 15 degree (Z axys)"));
+	menu.AddItem("", Translate(client, "%t", "nothing"));
+	menu.AddItem("", Translate(client, "%t", "nothing"));
+	menu.AddItem("", Translate(client, "%t", "nothing"));
+
 	menu.ExitBackButton = true;
 	menu.ExitButton = true;
 	menu.DisplayAt(client, g_iRotateMenuPosition[client], MENU_TIME_FOREVER);
@@ -1989,30 +2000,33 @@ void DisplayMoveMenu(int client)
 	g_iMoveCategory[client] = 2;
 	Menu menu = new Menu(MenuHandler_PropPosition);
 	menu.SetTitle("%T", "Move", client);
-	menu.AddItem("moveup0_1", Translate(client, "%t", "Move Up 0.1 Unit"));
-	menu.AddItem("moveup1", Translate(client, "%t", "Move Up 1 Unit"));
-	menu.AddItem("moveup10", Translate(client, "%t", "Move Up 10 Unit"));
-	menu.AddItem("moveup30", Translate(client, "%t", "Move Up 30 Unit"));
-	menu.AddItem("movedown0_1", Translate(client, "%t", "Move Down 0.1 Unit"));
-	menu.AddItem("movedown1", Translate(client, "%t", "Move Down 1 Unit"));
-	menu.AddItem("movedown10", Translate(client, "%t", "Move Down 10 Unit"));
-	menu.AddItem("movedown30", Translate(client, "%t", "Move Down 30 Unit"));
-	menu.AddItem("moveright0_1", Translate(client, "%t", "Move Right 0.1 Unit"));
-	menu.AddItem("moveright1", Translate(client, "%t", "Move Right 1 Unit"));
-	menu.AddItem("moveright10", Translate(client, "%t", "Move Right 10 Unit"));
-	menu.AddItem("moveright30", Translate(client, "%t", "Move Right 30 Unit"));
-	menu.AddItem("moveleft0_1", Translate(client, "%t", "Move Left 0.1 Unit"));
-	menu.AddItem("moveleft1", Translate(client, "%t", "Move Left 1 Unit"));
-	menu.AddItem("moveleft10", Translate(client, "%t", "Move Left 10 Unit"));
-	menu.AddItem("moveleft30", Translate(client, "%t", "Move Left 30 Unit"));
+
 	menu.AddItem("moveforward0_1", Translate(client, "%t", "Move Forward 0.1 Unit"));
 	menu.AddItem("moveforward1", Translate(client, "%t", "Move Forward 1 Unit"));
 	menu.AddItem("moveforward10", Translate(client, "%t", "Move Forward 10 Unit"));
 	menu.AddItem("moveforward30", Translate(client, "%t", "Move Forward 30 Unit"));
-	menu.AddItem("movebackward0_1", Translate(client, "%t", "Move Backward 0.1 Unit"));
+	//menu.AddItem("movebackward0_1", Translate(client, "%t", "Move Backward 0.1 Unit"));
 	menu.AddItem("movebackward1", Translate(client, "%t", "Move Backward 1 Unit"));
 	menu.AddItem("movebackward10", Translate(client, "%t", "Move Backward 10 Unit"));
 	menu.AddItem("movebackward30", Translate(client, "%t", "Move Backward 30 Unit"));
+
+	menu.AddItem("moveright0_1", Translate(client, "%t", "Move Right 0.1 Unit"));
+	menu.AddItem("moveright1", Translate(client, "%t", "Move Right 1 Unit"));
+	menu.AddItem("moveright10", Translate(client, "%t", "Move Right 10 Unit"));
+	menu.AddItem("moveright30", Translate(client, "%t", "Move Right 30 Unit"));
+	//menu.AddItem("moveleft0_1", Translate(client, "%t", "Move Left 0.1 Unit"));
+	menu.AddItem("moveleft1", Translate(client, "%t", "Move Left 1 Unit"));
+	menu.AddItem("moveleft10", Translate(client, "%t", "Move Left 10 Unit"));
+	menu.AddItem("moveleft30", Translate(client, "%t", "Move Left 30 Unit"));
+
+	menu.AddItem("moveup0_1", Translate(client, "%t", "Move Up 0.1 Unit"));
+	menu.AddItem("moveup1", Translate(client, "%t", "Move Up 1 Unit"));
+	menu.AddItem("moveup10", Translate(client, "%t", "Move Up 10 Unit"));
+	menu.AddItem("moveup30", Translate(client, "%t", "Move Up 30 Unit"));
+	//menu.AddItem("movedown0_1", Translate(client, "%t", "Move Down 0.1 Unit"));
+	menu.AddItem("movedown1", Translate(client, "%t", "Move Down 1 Unit"));
+	menu.AddItem("movedown10", Translate(client, "%t", "Move Down 10 Unit"));
+	menu.AddItem("movedown30", Translate(client, "%t", "Move Down 30 Unit"));
 	
 	menu.ExitBackButton = true;
 	menu.ExitButton = true;
@@ -2672,6 +2686,12 @@ int MenuHandler_PropPosition(Menu menu, MenuAction action, int param1, int param
 					else if(strcmp(menucmd, "movebackward30")== 0)
 					{
 						vecOrigin[0]-= 30;
+					}
+					else
+					{
+						g_iMoveMenuPosition[param1] = menu.Selection; 
+						DisplayMoveMenu(param1);
+						return 0;
 					}
 					TeleportEntity(Object, vecOrigin, NULL_VECTOR, NULL_VECTOR);
 					
