@@ -63,11 +63,9 @@ Handle afkCheckThreadTimer;
 public void OnPluginStart()
 {
 	LoadTranslations("L4DVSAutoSpectateOnAFK.phrases");
-	// We register the spectate command
-	//RegConsoleCmd("spectate", cmd_spectate);
-	RegConsoleCmd("say", Command_Say);
-	RegConsoleCmd("say_team", Command_Say);
-	
+
+	AddCommandListener(Command_Say, "say");
+    AddCommandListener(Command_Say, "say_team");
 	
 	// Changed teams
 	HookEvent("player_team", afkChangedTeam);
@@ -183,13 +181,37 @@ bool HasAccess(int client, char[] sAcclvl)
 	return false;
 }
 
-Action Command_Say(int client, int args)
+// A lot of these are fired automatically by the engine like vocalize, choose_opendoor, jointeam, vote, etc. but a few can be used to tell the player is not AFK.
+public Action OnClientCommand(int client, int args)
 {
-	if(!g_bSayResetTime) return Plugin_Continue;
-
-	if(client && IsClientInGame(client) && !IsFakeClient(client))
+    if(g_bSayResetTime && client && IsClientInGame(client) && !IsFakeClient(client))
+	{
+		char command[8];
+		GetCmdArg(0, command, sizeof(command));
+		switch (command[0])
+		{
+			case 'm':
+			{
+				if (strncmp(command,"menu",4,false)!=0) return Plugin_Continue; // menuselect
+			}
+			case 's':
+			{
+				if (strncmp(command,"sm_",3,false)!=0) return Plugin_Continue; // sm_* commands, like sm_admin etc.
+			}
+			default:
+			{
+				return Plugin_Continue;
+			}
+		}
 		afkResetTimers(client);
+	}
+	return Plugin_Continue;
+}
 
+Action Command_Say(int client, const char[] command, int argc)
+{
+    if(g_bSayResetTime && client && IsClientInGame(client) && !IsFakeClient(client))
+		afkResetTimers(client);
 	return Plugin_Continue;
 }
 
