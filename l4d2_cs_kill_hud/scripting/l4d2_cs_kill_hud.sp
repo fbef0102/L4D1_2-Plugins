@@ -5,7 +5,7 @@
 #include <sdkhooks>
 #include <left4dhooks>
 
-#define PLUGIN_VERSION			"2.1h-2026/9/29"
+#define PLUGIN_VERSION			"2.2h-2026/12/19"
 #define PLUGIN_NAME			    "l4d2_cs_kill_hud"
 #define DEBUG 0
 
@@ -88,11 +88,6 @@ bool g_bCvarEnable, g_bCvarBlockMessage, g_bCvarHUDBlink, g_bCvarHUDBackground;
 int g_iCvarKillInfoNumber, g_iCvar_HUD_TextAlign, g_iCvar_HUD_Team;
 float g_fCvarHudDecrease, g_fCvar_HUD_X, g_fCvar_HUD_Y, g_fCvar_HUD_Width, g_fCvar_HUD_Height;
 
-static StringMap g_weapon_name;
-ArrayList g_hud_killinfo;
-Handle g_hKillHUDDecreaseTimer;
-int g_iHUDFlags;
-
 enum EKillType
 {
 	eKillType_None,
@@ -115,8 +110,12 @@ enum EKillType
 	eKillType_witch,
 	eKillType_common_infected,
 	eKillType_chainsaw,
+
 	eKillType_behind_wall,
 	eKillType_headshot,
+	eKillType_jumpshot,
+	eKillType_ladder,
+	eKillType_Scope,
 	eKillType_falling,
 	eKillType_SYSTEM,
 	eKillType_Unknown,
@@ -128,6 +127,7 @@ char g_kill_type[eKillType_Max][64];
 
 #define KILL_HUD_BASE 9
 #define KILL_INFO_MAX 6
+#define HITGROUP_HEAD        1
 
 static float g_HUDpos[][] =
 {
@@ -166,11 +166,37 @@ enum struct HUD
 }
 
 StringMap 
-	g_smIgnoreHS_BH,
-	g_smIgnoreWallWeapons;
+	g_smWeaponNameToSymbol,
+	g_smIgnoreHeadShot,
+	g_smIgnoreWall,
+	g_smIgnoreJumpShot,
+	g_smIgnoreLadder,
+	g_smIgnoreScope,
+	g_smShotgunList;
+
+ArrayList 
+	g_ahud_killinfo;
 
 bool
 	ge_bInvalidTrace[MAXENTITIES+1];
+
+int 
+	g_iHUDFlags;
+
+enum EEntity_Type
+{
+	EEntity_Unknown,
+
+	EEntity_Infected,
+	EEntity_Witch,
+}
+
+EEntity_Type 
+	g_iEntityType[MAXENTITIES+1];
+
+Handle
+	g_hKillHUDDecreaseTimer,
+    g_hShotGunHSTimer[MAXPLAYERS+1][MAXENTITIES+1];
 
 public void OnPluginStart()
 {
@@ -203,12 +229,13 @@ public void OnPluginStart()
 	g_hCvarHUDBlink.AddChangeHook(ConVarChanged_Cvars);
 	g_hCvarHUDBackground.AddChangeHook(ConVarChanged_Cvars);
 
+	HookEvent("player_hurt", 		Event_PlayerHurt);
 	HookEvent("player_death",Event_PlayerDeathInfo_Pre, EventHookMode_Pre);
 	HookEvent("player_death",Event_PlayerDeathInfo_Post);
 
 	HookEvent("round_start",            Event_RoundStart, 	EventHookMode_PostNoCopy);
 
-	g_hud_killinfo = new ArrayList(ByteCountToCells(128));
+	g_ahud_killinfo = new ArrayList(ByteCountToCells(128));
 }
 
 //Cvars-------------------------------
@@ -274,13 +301,13 @@ public void OnMapStart()
 	GameRules_SetProp("m_bChallengeModeActive", true, _, _, true);
 
 	LoadData();
-	LoadEventWeaponName();
+	InitialStringMap();
 }
 
 public void OnMapEnd()
 {
-	delete g_hud_killinfo;
-	g_hud_killinfo = new ArrayList(ByteCountToCells(128));
+	delete g_ahud_killinfo;
+	g_ahud_killinfo = new ArrayList(ByteCountToCells(128));
 
 	delete g_hKillHUDDecreaseTimer;
 }
@@ -290,6 +317,9 @@ public void OnEntityCreated(int entity, const char[] classname)
 	if (!IsValidEntityIndex(entity))
 		return;
 		
+	g_iEntityType[entity] = EEntity_Unknown;
+	ge_bInvalidTrace[entity] = false;
+
 	switch (classname[0])
 	{
 		case 't':
@@ -300,12 +330,18 @@ public void OnEntityCreated(int entity, const char[] classname)
 		case 'i':
 		{
 			if (StrEqual(classname, "infected"))
+			{
+				g_iEntityType[entity] = EEntity_Infected;
 				ge_bInvalidTrace[entity] = true;
+			}
 		}
 		case 'w':
 		{
 			if (StrEqual(classname, "witch"))
+			{
 				ge_bInvalidTrace[entity] = true;
+				g_iEntityType[entity] = EEntity_Witch;
+			}
 		}
 		case 'e':
 		{
@@ -314,14 +350,6 @@ public void OnEntityCreated(int entity, const char[] classname)
 				ge_bInvalidTrace[entity] = true;
 		}
 	}
-}
-
-public void OnEntityDestroyed(int entity)
-{
-	if (!IsValidEntityIndex(entity))
-		return;
-
-	ge_bInvalidTrace[entity] = false;
 }
 
 // Data------------
@@ -366,6 +394,9 @@ void LoadData()
 	hFile.GetString("chainsaw", g_kill_type[eKillType_chainsaw], sizeof g_kill_type[], "Unset");
 	hFile.GetString("behind_wall", g_kill_type[eKillType_behind_wall], sizeof g_kill_type[], "Unset");
 	hFile.GetString("headshot", g_kill_type[eKillType_headshot], sizeof g_kill_type[], "Unset");
+	hFile.GetString("jumpshot", g_kill_type[eKillType_jumpshot], sizeof g_kill_type[], "Unset");
+	hFile.GetString("ladder", g_kill_type[eKillType_ladder], sizeof g_kill_type[], "Unset");
+	hFile.GetString("scope", g_kill_type[eKillType_Scope], sizeof g_kill_type[], "Unset");
 	hFile.GetString("falling", g_kill_type[eKillType_falling], sizeof g_kill_type[], "Unset");
 	hFile.GetString("SYSTEM", g_kill_type[eKillType_SYSTEM], sizeof g_kill_type[], "Unset");
 	hFile.GetString("Unknown", g_kill_type[eKillType_Unknown], sizeof g_kill_type[], "Unset");
@@ -374,6 +405,39 @@ void LoadData()
 }
 
 //Event-------------------------------
+
+void Event_PlayerHurt(Event event, char[] name, bool dontBroadcast)
+{
+    if(!g_bCvarEnable) return;
+
+    int attackerUserId = event.GetInt("attacker");
+    int attacker = GetClientOfUserId(attackerUserId);
+    int victim = GetClientOfUserId(event.GetInt("userid"));
+    if (attacker && IsClientInGame(attacker) && GetClientTeam(attacker) == TEAM_SURVIVOR && 
+    victim && IsClientInGame(victim) && GetClientTeam(victim) == TEAM_INFECTED)
+    {
+        if(event.GetInt("health") <= 0) return;
+
+        if(event.GetInt("hitgroup") == HITGROUP_HEAD && event.GetInt("type") & DMG_BULLET )
+        {
+            if(g_hShotGunHSTimer[attacker][victim] != null) return;
+            
+            static char weaponname[32];
+            event.GetString("weapon", weaponname, sizeof(weaponname));
+            if(g_smShotgunList.ContainsKey(weaponname)) //散彈槍觸發多次
+            {
+                DataPack hPack;
+                // "player_death" 檢測不到散彈槍爆頭死亡
+                delete g_hShotGunHSTimer[attacker][victim];
+                g_hShotGunHSTimer[attacker][victim] = CreateDataTimer(0.05, Timer_SIHurtByShotgun, hPack);
+                hPack.WriteCell(attacker);
+                hPack.WriteCell(victim);
+
+                return;
+            }
+        }
+    }
+}
 
 void Event_PlayerDeathInfo_Pre(Event event, const char[] name, bool dontBroadcast)
 {
@@ -428,7 +492,7 @@ void Event_PlayerDeathInfo_Post(Event event, const char[] name, bool dontBroadca
 	}
 	else
 	{
-		if(IsWitch(entityid))
+		if(g_iEntityType[entityid] == EEntity_Witch)
 		{
 			FormatEx(victim_name,sizeof(victim_name),"Witch");
 		}
@@ -445,11 +509,11 @@ void Event_PlayerDeathInfo_Post(Event event, const char[] name, bool dontBroadca
 		if(bIsVictimPlayer == true) // something killed player
 		{
 			int attackid = event.GetInt("attackerentid");
-			if(IsWitch(attackid))
+			if(g_iEntityType[attackid] == EEntity_Witch)
 			{
 				FormatEx(killinfo,sizeof(killinfo),"    %s  %s",g_kill_type[eKillType_witch],victim_name);
 			}
-			else if(IsCommonInfected(attackid))
+			else if(g_iEntityType[attackid] == EEntity_Infected)
 			{
 				FormatEx(killinfo,sizeof(killinfo),"    %s  %s",g_kill_type[eKillType_common_infected],victim_name);
 			}
@@ -567,7 +631,7 @@ void Event_PlayerDeathInfo_Post(Event event, const char[] name, bool dontBroadca
 	// 人類殺死Witch
 		
 	static char sWeaponType[64];
-	if(g_weapon_name.GetString(sWeapon, sWeaponType, sizeof(sWeaponType)) == false)
+	if(g_smWeaponNameToSymbol.GetString(sWeapon, sWeaponType, sizeof(sWeaponType)) == false)
 	{
 		// Unknown weapons
 		FormatEx(sWeaponType, sizeof(sWeaponType), "%s", g_kill_type[eKillType_Unknown]);
@@ -575,47 +639,54 @@ void Event_PlayerDeathInfo_Post(Event event, const char[] name, bool dontBroadca
 
 	//PrintToChatAll("sWeaponType: %s", sWeaponType);
 
-	if(g_smIgnoreHS_BH.ContainsKey(sWeaponType) )
+
+	static char sExtraSymbol_1[64];
+	sExtraSymbol_1[0] = '\0';
+	if(GetEntityMoveType(attacker) == MOVETYPE_LADDER)
 	{
-		FormatEx(killinfo,sizeof(killinfo),"%N  %s  %s",attacker, sWeaponType, victim_name);
+		if(!g_smIgnoreLadder.ContainsKey(sWeaponType) )
+		{
+			Format(sExtraSymbol_1, sizeof(sExtraSymbol_1), "%s%s", sExtraSymbol_1, g_kill_type[eKillType_ladder]);
+		}
 	}
 	else
 	{
+		if(!g_smIgnoreJumpShot.ContainsKey(sWeaponType) )
+		{
+			if((GetEntProp(attacker, Prop_Send, "m_fFlags") & FL_ONGROUND) == 0 ) Format(sExtraSymbol_1, sizeof(sExtraSymbol_1), "%s%s", sExtraSymbol_1, g_kill_type[eKillType_jumpshot]);
+		}
+	}
+
+	static char sExtraSymbol_2[64];
+	sExtraSymbol_2[0] = '\0';
+	if(!g_smIgnoreScope.ContainsKey(sWeaponType) )
+	{
+		if( GetEntPropEnt(attacker, Prop_Send, "m_hZoomOwner") != -1 ) Format(sExtraSymbol_2, sizeof(sExtraSymbol_2), "%s%s", sExtraSymbol_2, g_kill_type[eKillType_Scope]);
+	}
+
+	if(!g_smIgnoreWall.ContainsKey(sWeaponType) )
+	{
 		if(bIsVictimPlayer)
 		{
-			if( headshot )
-			{
-				if( !g_smIgnoreWallWeapons.ContainsKey(sWeaponType) && IsPlayerKilledBehindWall(attacker, victim) )
-					FormatEx(killinfo,sizeof(killinfo),"%N  %s %s %s  %s",attacker,g_kill_type[eKillType_behind_wall],g_kill_type[eKillType_headshot],sWeaponType,victim_name);
-				else
-					FormatEx(killinfo,sizeof(killinfo),"%N  %s %s  %s",attacker,g_kill_type[eKillType_headshot],sWeaponType,victim_name);
-			}
-			else
-			{
-				if( !g_smIgnoreWallWeapons.ContainsKey(sWeaponType) && IsPlayerKilledBehindWall(attacker, victim) )
-					FormatEx(killinfo,sizeof(killinfo),"%N  %s %s  %s",attacker,g_kill_type[eKillType_behind_wall],sWeaponType,victim_name);
-				else
-					FormatEx(killinfo,sizeof(killinfo),"%N  %s  %s",attacker,sWeaponType,victim_name);
-			}
+			if(IsPlayerKilledBehindWall(attacker, victim)) Format(sExtraSymbol_2, sizeof(sExtraSymbol_2), "%s%s", sExtraSymbol_2, g_kill_type[eKillType_behind_wall]);
 		}
 		else
 		{
-			if( headshot )
-			{
-				if( !g_smIgnoreWallWeapons.ContainsKey(sWeaponType) && IsEntityKilledBehindWall(attacker, entityid) )
-					FormatEx(killinfo,sizeof(killinfo),"%N  %s %s %s  %s",attacker,g_kill_type[eKillType_behind_wall],g_kill_type[eKillType_headshot],sWeaponType,victim_name);
-				else
-					FormatEx(killinfo,sizeof(killinfo),"%N  %s %s  %s",attacker,g_kill_type[eKillType_headshot],sWeaponType,victim_name);
-			}
-			else
-			{
-				if( !g_smIgnoreWallWeapons.ContainsKey(sWeaponType) && IsEntityKilledBehindWall(attacker, entityid) )
-					FormatEx(killinfo,sizeof(killinfo),"%N  %s %s  %s",attacker,g_kill_type[eKillType_behind_wall],sWeaponType,victim_name);
-				else
-					FormatEx(killinfo,sizeof(killinfo),"%N  %s  %s",attacker,sWeaponType,victim_name);
-			}
+			if(IsEntityKilledBehindWall(attacker, entityid)) Format(sExtraSymbol_2, sizeof(sExtraSymbol_2), "%s%s", sExtraSymbol_2, g_kill_type[eKillType_behind_wall]);
 		}
 	}
+
+	if(!g_smIgnoreHeadShot.ContainsKey(sWeaponType) )
+	{
+		if( headshot || (g_smShotgunList.ContainsKey(sWeapon) && g_hShotGunHSTimer[attacker][victim] != null) ) 
+			Format(sExtraSymbol_2, sizeof(sExtraSymbol_2), "%s%s", sExtraSymbol_2, g_kill_type[eKillType_headshot]);
+	}
+
+	FormatEx(killinfo, sizeof(killinfo), "%N %s%s%s %s", attacker, 
+		sExtraSymbol_1, 
+		sWeaponType, 
+		sExtraSymbol_2, 
+		victim_name);
 
 	DisplayKillList(killinfo);
 }
@@ -625,8 +696,8 @@ void Event_RoundStart(Event event, const char[] name, bool dontBroadcast)
 	for (int slot = KILL_HUD_BASE; slot < MAX_SIZE_HUD; slot++)
 		RemoveHUD(slot);
 
-	delete g_hud_killinfo;
-	g_hud_killinfo = new ArrayList(ByteCountToCells(128));
+	delete g_ahud_killinfo;
+	g_ahud_killinfo = new ArrayList(ByteCountToCells(128));
 
 	delete g_hKillHUDDecreaseTimer;
 }
@@ -635,19 +706,19 @@ void Event_RoundStart(Event event, const char[] name, bool dontBroadcast)
 
 Action Timer_KillHUDDecrease(Handle timer)
 {
-	if( g_hud_killinfo.Length == 0 )
+	if( g_ahud_killinfo.Length == 0 )
 	{
 		g_hKillHUDDecreaseTimer = null;
 		return Plugin_Stop;
 	}
 
-	g_hud_killinfo.Erase(0);
+	g_ahud_killinfo.Erase(0);
 
 	HUD kill_list;
 	int index;
-	for(index = 0; index < KILL_INFO_MAX && index < g_hud_killinfo.Length; index++)
+	for(index = 0; index < KILL_INFO_MAX && index < g_ahud_killinfo.Length; index++)
 	{
-		g_hud_killinfo.GetString(index, kill_list.info, sizeof(kill_list.info));
+		g_ahud_killinfo.GetString(index, kill_list.info, sizeof(kill_list.info));
 		kill_list.slot = index + KILL_HUD_BASE;
 		kill_list.flag = g_iHUDFlags;
 		kill_list.pos  = g_HUDpos[kill_list.slot];
@@ -663,27 +734,37 @@ Action Timer_KillHUDDecrease(Handle timer)
 	return Plugin_Continue;
 }
 
+Action Timer_SIHurtByShotgun(Handle Timer, DataPack hPack)
+{
+    hPack.Reset();
+    int attackerIndex = hPack.ReadCell();
+    int victimIndex = hPack.ReadCell();
+    g_hShotGunHSTimer[attackerIndex][victimIndex] = null;
+
+    return Plugin_Continue;
+}
+
 //Function-------------------------------
 
 void DisplayKillList(const char[] info)
 {
 	HUD kill_list;
 	FormatEx(kill_list.info, sizeof(kill_list.info), "%s", info);
-	g_hud_killinfo.PushString(info);
+	g_ahud_killinfo.PushString(info);
 
-	if( g_hud_killinfo.Length <= g_iCvarKillInfoNumber )
+	if( g_ahud_killinfo.Length <= g_iCvarKillInfoNumber )
 	{
-		kill_list.slot = g_hud_killinfo.Length-1 + KILL_HUD_BASE;
+		kill_list.slot = g_ahud_killinfo.Length-1 + KILL_HUD_BASE;
 		kill_list.flag = g_iHUDFlags;
 		kill_list.pos  = g_HUDpos[kill_list.slot];
 		kill_list.Place();
 	}
 	else
 	{
-		g_hud_killinfo.Erase(0);
-		for(int index = 0; index < KILL_INFO_MAX && index < g_hud_killinfo.Length; index++)
+		g_ahud_killinfo.Erase(0);
+		for(int index = 0; index < KILL_INFO_MAX && index < g_ahud_killinfo.Length; index++)
 		{
-			g_hud_killinfo.GetString(index, kill_list.info, sizeof(kill_list.info));
+			g_ahud_killinfo.GetString(index, kill_list.info, sizeof(kill_list.info));
 			kill_list.slot = index+KILL_HUD_BASE;
 			kill_list.flag = g_iHUDFlags;
 			kill_list.pos  = g_HUDpos[kill_list.slot];
@@ -701,7 +782,7 @@ bool IsPlayerKilledBehindWall(int attacker, int client)
 	GetClientEyePosition(attacker, vPos_a);
 	GetClientEyePosition(client, vPos_c);
 
-	if(L4D2_IsVisibleToPlayer(attacker, L4D_TEAM_SURVIVOR, L4D_TEAM_INFECTED, 0, vPos_c) == false)
+	if(L4D2_IsVisibleToPlayer(attacker, L4D_TEAM_SURVIVOR, 0, 0, vPos_c) == false)
 	{
 		return true;
 	}
@@ -731,12 +812,21 @@ bool IsPlayerKilledBehindWall(int attacker, int client)
 
 bool IsEntityKilledBehindWall(int attacker, int entity)
 {
-	float vTargetPos[3], vClientEyePos[3];
-	GetClientEyePosition(attacker, vClientEyePos);
-	GetEntPropVector(entity, Prop_Data, "m_vecOrigin", vTargetPos);
+	/*float vClientEyePos[3];
+	GetClientEyePosition(attacker, vClientEyePos);*/
+
+	float vTargetPos[3], vTargetAngle[3];
+	if(g_iEntityType[entity] == EEntity_Witch)
+	{
+		GetAttachment(entity, LookupAttachment(entity, "forward"), vTargetPos, vTargetAngle);
+	}
+	else
+	{
+		GetEntPropVector(entity, Prop_Data, "m_vecOrigin", vTargetPos);
+	}
 	
 	//get endpoint for teleport
-	Handle hTrace = TR_TraceRayFilterEx(vClientEyePos, vTargetPos, MASK_VISIBLE, RayType_EndPoint, TraceFilter_VisibleToEntity, entity);
+	/*Handle hTrace = TR_TraceRayFilterEx(vClientEyePos, vTargetPos, MASK_VISIBLE, RayType_EndPoint, TraceFilter_VisibleToEntity, entity);
 	
 	if (TR_DidHit(hTrace))
 	{
@@ -745,10 +835,12 @@ bool IsEntityKilledBehindWall(int attacker, int entity)
 	}
 
 	delete hTrace;
-	return false;
+	return false;*/
+
+	return !L4D2_IsVisibleToPlayer(attacker, L4D_TEAM_SURVIVOR, 0, 0, vTargetPos);
 }
 
-bool TraceFilter_VisibleToEntity(int entity, int contentsMask, int witch)
+/*bool TraceFilter_VisibleToEntity(int entity, int contentsMask, int witch)
 {
 	if (entity == 0)
 		return true;
@@ -760,105 +852,124 @@ bool TraceFilter_VisibleToEntity(int entity, int contentsMask, int witch)
 		return false;
 
 	return ge_bInvalidTrace[entity] ? false : true;
-}
+}*/
 
-void LoadEventWeaponName()
+void InitialStringMap()
 {
-	delete g_weapon_name;
-	g_weapon_name = new StringMap();
+	delete g_smWeaponNameToSymbol;
+	g_smWeaponNameToSymbol = new StringMap();
 
-	g_weapon_name.SetString("melee",g_kill_type[eKillType_melee]);
+	g_smWeaponNameToSymbol.SetString("melee",g_kill_type[eKillType_melee]);
 
-	g_weapon_name.SetString("pistol",g_kill_type[eKillType_pistol]);
-	g_weapon_name.SetString("pistol_magnum",g_kill_type[eKillType_pistol]);
-	g_weapon_name.SetString("dual_pistols",g_kill_type[eKillType_pistol]);
+	g_smWeaponNameToSymbol.SetString("pistol",g_kill_type[eKillType_pistol]);
+	g_smWeaponNameToSymbol.SetString("pistol_magnum",g_kill_type[eKillType_pistol]);
+	g_smWeaponNameToSymbol.SetString("dual_pistols",g_kill_type[eKillType_pistol]);
 
-	g_weapon_name.SetString("smg",g_kill_type[eKillType_smg]);
-	g_weapon_name.SetString("smg_silenced",g_kill_type[eKillType_smg]);
-	g_weapon_name.SetString("smg_mp5",g_kill_type[eKillType_smg]);
+	g_smWeaponNameToSymbol.SetString("smg",g_kill_type[eKillType_smg]);
+	g_smWeaponNameToSymbol.SetString("smg_silenced",g_kill_type[eKillType_smg]);
+	g_smWeaponNameToSymbol.SetString("smg_mp5",g_kill_type[eKillType_smg]);
 
-	g_weapon_name.SetString("rifle",g_kill_type[eKillType_rifle]);
-	g_weapon_name.SetString("rifle_ak47",g_kill_type[eKillType_rifle]);
-	g_weapon_name.SetString("rifle_sg552",g_kill_type[eKillType_rifle]);
-	g_weapon_name.SetString("rifle_desert",g_kill_type[eKillType_rifle]);
+	g_smWeaponNameToSymbol.SetString("rifle",g_kill_type[eKillType_rifle]);
+	g_smWeaponNameToSymbol.SetString("rifle_ak47",g_kill_type[eKillType_rifle]);
+	g_smWeaponNameToSymbol.SetString("rifle_sg552",g_kill_type[eKillType_rifle]);
+	g_smWeaponNameToSymbol.SetString("rifle_desert",g_kill_type[eKillType_rifle]);
 
-	g_weapon_name.SetString("pumpshotgun",g_kill_type[eKillType_shotgun]);
-	g_weapon_name.SetString("shotgun_chrome",g_kill_type[eKillType_shotgun]);
-	g_weapon_name.SetString("autoshotgun",g_kill_type[eKillType_shotgun]);
-	g_weapon_name.SetString("shotgun_spas",g_kill_type[eKillType_shotgun]);
+	g_smWeaponNameToSymbol.SetString("pumpshotgun",g_kill_type[eKillType_shotgun]);
+	g_smWeaponNameToSymbol.SetString("shotgun_chrome",g_kill_type[eKillType_shotgun]);
+	g_smWeaponNameToSymbol.SetString("autoshotgun",g_kill_type[eKillType_shotgun]);
+	g_smWeaponNameToSymbol.SetString("shotgun_spas",g_kill_type[eKillType_shotgun]);
 
-	g_weapon_name.SetString("hunting_rifle",g_kill_type[eKillType_sniper]);
-	g_weapon_name.SetString("sniper_military",g_kill_type[eKillType_sniper]);
-	g_weapon_name.SetString("sniper_scout",g_kill_type[eKillType_sniper]);
-	g_weapon_name.SetString("sniper_awp",g_kill_type[eKillType_sniper]);
+	g_smWeaponNameToSymbol.SetString("hunting_rifle",g_kill_type[eKillType_sniper]);
+	g_smWeaponNameToSymbol.SetString("sniper_military",g_kill_type[eKillType_sniper]);
+	g_smWeaponNameToSymbol.SetString("sniper_scout",g_kill_type[eKillType_sniper]);
+	g_smWeaponNameToSymbol.SetString("sniper_awp",g_kill_type[eKillType_sniper]);
 
 	// explode
-	g_weapon_name.SetString("pipe_bomb",g_kill_type[eKillType_bomb]);
-	g_weapon_name.SetString("env_explosion",g_kill_type[eKillType_bomb]);
+	g_smWeaponNameToSymbol.SetString("pipe_bomb",g_kill_type[eKillType_bomb]);
+	g_smWeaponNameToSymbol.SetString("env_explosion",g_kill_type[eKillType_bomb]);
 
 	// fire
-	g_weapon_name.SetString("inferno",g_kill_type[eKillType_burn]);
-	g_weapon_name.SetString("entityflame",g_kill_type[eKillType_burn]);
+	g_smWeaponNameToSymbol.SetString("inferno",g_kill_type[eKillType_burn]);
+	g_smWeaponNameToSymbol.SetString("entityflame",g_kill_type[eKillType_burn]);
 
 	// fireworkcrate
-	g_weapon_name.SetString("fire_cracker_blast",g_kill_type[eKillType_fireworkcrate]);
+	g_smWeaponNameToSymbol.SetString("fire_cracker_blast",g_kill_type[eKillType_fireworkcrate]);
 
-	g_weapon_name.SetString("rifle_m60",g_kill_type[eKillType_M60]);
+	g_smWeaponNameToSymbol.SetString("rifle_m60",g_kill_type[eKillType_M60]);
 
-	g_weapon_name.SetString("grenade_launcher_projectile",g_kill_type[eKillType_grenade_launcher_projectile]);
+	g_smWeaponNameToSymbol.SetString("grenade_launcher_projectile",g_kill_type[eKillType_grenade_launcher_projectile]);
 
 	// boomer/player killed by push
-	g_weapon_name.SetString("boomer",g_kill_type[eKillType_sur_m2_melee]);
-	g_weapon_name.SetString("player",g_kill_type[eKillType_sur_m2_melee]);
+	g_smWeaponNameToSymbol.SetString("boomer",g_kill_type[eKillType_sur_m2_melee]);
+	g_smWeaponNameToSymbol.SetString("player",g_kill_type[eKillType_sur_m2_melee]);
 
-	g_weapon_name.SetString("prop_minigun_l4d1",g_kill_type[eKillType_mini_gun]);
-	g_weapon_name.SetString("prop_minigun",g_kill_type[eKillType_mini_gun]);
+	g_smWeaponNameToSymbol.SetString("prop_minigun_l4d1",g_kill_type[eKillType_mini_gun]);
+	g_smWeaponNameToSymbol.SetString("prop_minigun",g_kill_type[eKillType_mini_gun]);
 
 	// killed by map
-	g_weapon_name.SetString("world",g_kill_type[eKillType_world]);
-	g_weapon_name.SetString("worldspawn",g_kill_type[eKillType_world]);
-	g_weapon_name.SetString("trigger_hurt",g_kill_type[eKillType_world]);
+	g_smWeaponNameToSymbol.SetString("world",g_kill_type[eKillType_world]);
+	g_smWeaponNameToSymbol.SetString("worldspawn",g_kill_type[eKillType_world]);
+	g_smWeaponNameToSymbol.SetString("trigger_hurt",g_kill_type[eKillType_world]);
 
-	g_weapon_name.SetString("chainsaw",g_kill_type[eKillType_chainsaw]);
+	g_smWeaponNameToSymbol.SetString("chainsaw",g_kill_type[eKillType_chainsaw]);
 
-	 // 不需要爆頭提示與穿牆提示
-	delete g_smIgnoreHS_BH;
-	g_smIgnoreHS_BH = new StringMap();
-	g_smIgnoreHS_BH.SetValue(g_kill_type[eKillType_bomb], true);
-	g_smIgnoreHS_BH.SetValue(g_kill_type[eKillType_burn], true);
-	g_smIgnoreHS_BH.SetValue(g_kill_type[eKillType_sur_m2_melee], true);
-	g_smIgnoreHS_BH.SetValue(g_kill_type[eKillType_Unknown], true);
-	g_smIgnoreHS_BH.SetValue(g_kill_type[eKillType_grenade_launcher_projectile], true);
+	// 不需要爆頭提示
+	delete g_smIgnoreHeadShot;
+	g_smIgnoreHeadShot = new StringMap();
+	g_smIgnoreHeadShot.SetValue(g_kill_type[eKillType_bomb], true);
+	g_smIgnoreHeadShot.SetValue(g_kill_type[eKillType_burn], true);
+	g_smIgnoreHeadShot.SetValue(g_kill_type[eKillType_fireworkcrate], true);
+	g_smIgnoreHeadShot.SetValue(g_kill_type[eKillType_grenade_launcher_projectile], true);
+	g_smIgnoreHeadShot.SetValue(g_kill_type[eKillType_sur_m2_melee], true);
+	g_smIgnoreHeadShot.SetValue(g_kill_type[eKillType_Unknown], true);
 
 	// 不需要穿牆提示
-	delete g_smIgnoreWallWeapons;
-	g_smIgnoreWallWeapons = new StringMap();
-	g_smIgnoreWallWeapons.SetValue(g_kill_type[eKillType_grenade_launcher_projectile], true);
-	g_smIgnoreWallWeapons.SetValue(g_kill_type[eKillType_melee], true);
-	g_smIgnoreWallWeapons.SetValue(g_kill_type[eKillType_chainsaw], true);
-	g_smIgnoreWallWeapons.SetValue(g_kill_type[eKillType_Unknown], true);
-}
+	delete g_smIgnoreWall;
+	g_smIgnoreWall = new StringMap();
+	g_smIgnoreWall.SetValue(g_kill_type[eKillType_melee], true);
+	g_smIgnoreWall.SetValue(g_kill_type[eKillType_chainsaw], true);
+	g_smIgnoreWall.SetValue(g_kill_type[eKillType_bomb], true);
+	g_smIgnoreWall.SetValue(g_kill_type[eKillType_burn], true);
+	g_smIgnoreWall.SetValue(g_kill_type[eKillType_fireworkcrate], true);
+	g_smIgnoreWall.SetValue(g_kill_type[eKillType_grenade_launcher_projectile], true);
+	g_smIgnoreWall.SetValue(g_kill_type[eKillType_sur_m2_melee], true);
+	g_smIgnoreWall.SetValue(g_kill_type[eKillType_Unknown], true);
 
-bool IsWitch(int entity)
-{
-    if (entity > 0 && IsValidEntity(entity))
-    {
-        char strClassName[64];
-        GetEntityClassname(entity, strClassName, sizeof(strClassName));
-        return strcmp(strClassName, CLASSNAME_WITCH, false) == 0;
-    }
-    return false;
-}
+	// 不需要空中擊殺提示
+	delete g_smIgnoreJumpShot;
+	g_smIgnoreJumpShot = new StringMap();
+	g_smIgnoreJumpShot.SetValue(g_kill_type[eKillType_bomb], true);
+	g_smIgnoreJumpShot.SetValue(g_kill_type[eKillType_burn], true);
+	g_smIgnoreJumpShot.SetValue(g_kill_type[eKillType_fireworkcrate], true);
+	g_smIgnoreJumpShot.SetValue(g_kill_type[eKillType_grenade_launcher_projectile], true);
+	g_smIgnoreJumpShot.SetValue(g_kill_type[eKillType_mini_gun], true);
 
-bool IsCommonInfected(int entity)
-{
-	if (entity > 0 && IsValidEntity(entity))
-	{
-		char entType[64];
-		GetEntityClassname(entity, entType, sizeof(entType));
-		return StrEqual(entType, CLASSNAME_INFECTED);
-	}
-	return false;
+	// 不需要爬梯擊殺提示
+	delete g_smIgnoreLadder;
+	g_smIgnoreLadder = new StringMap();
+	g_smIgnoreLadder.SetValue(g_kill_type[eKillType_bomb], true);
+	g_smIgnoreLadder.SetValue(g_kill_type[eKillType_burn], true);
+	g_smIgnoreLadder.SetValue(g_kill_type[eKillType_fireworkcrate], true);
+	g_smIgnoreLadder.SetValue(g_kill_type[eKillType_grenade_launcher_projectile], true);
+	g_smIgnoreLadder.SetValue(g_kill_type[eKillType_mini_gun], true);
+
+	// 不需要狙擊鏡開著提示
+	delete g_smIgnoreScope;
+	g_smIgnoreScope = new StringMap();
+	g_smIgnoreScope.SetValue(g_kill_type[eKillType_melee], true);
+	g_smIgnoreScope.SetValue(g_kill_type[eKillType_bomb], true);
+	g_smIgnoreScope.SetValue(g_kill_type[eKillType_burn], true);
+	g_smIgnoreScope.SetValue(g_kill_type[eKillType_fireworkcrate], true);
+	g_smIgnoreScope.SetValue(g_kill_type[eKillType_grenade_launcher_projectile], true);
+	g_smIgnoreScope.SetValue(g_kill_type[eKillType_sur_m2_melee], true);
+	g_smIgnoreScope.SetValue(g_kill_type[eKillType_mini_gun], true);
+
+	//散彈槍武器
+    g_smShotgunList = new StringMap();
+    g_smShotgunList.SetValue("shotgun_chrome", true);
+    g_smShotgunList.SetValue("pumpshotgun", true);
+    g_smShotgunList.SetValue("shotgun_spas", true);
+    g_smShotgunList.SetValue("autoshotgun", true);
 }
 
 bool IsValidEntityIndex(int entity)

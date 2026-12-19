@@ -3080,9 +3080,13 @@ void PlayerMarkHint_Survivor(int client)
 							// L4D2 only
 							// 判斷玩家是否對該點可看見 
 							// -使用遊戲簽證判斷，所以準確率很高
-							// -只是判斷玩家是否從正面看得見, 無法判斷玩家的背面
 							// 相較sourcemod自帶的trace快些
-							if (g_bL4D2Version && !L4D2_IsVisibleToPlayer(client, L4D_TEAM_SURVIVOR, L4D_TEAM_INFECTED, 0, vTargetPos)) continue;
+							// team_target 傳 0：最嚴格的真實玩家視線（需在玩家正面視角內、受 NavArea 距離限制、必要時查詢 NavArea、最後做 enginetrace 遮擋檢測）。
+							// team_target 傳 1（只開 0x01）：忽略視角限制，只看距離與射線是否被擋。
+							// team_target 傳 4 或 5（含 0x04）：放寬 NavArea 旗標造成的距離剔除，偏向純幾何／射線判定。
+							// team_target 傳 6 或 7（含 0x02 | 0x04）：在沒有快取 TerrorNavArea 時跳過 GetNearestNavArea 查詢，直接進入射線檢測（避免在熱路徑上額外做 NavMesh 搜尋）。
+							//native bool L4D2_IsVisibleToPlayer(int client, int team, int team_target, int NavArea, float vecPos[3]);
+							if (g_bL4D2Version && !L4D2_IsVisibleToPlayer(client, L4D_TEAM_SURVIVOR, 0, 0, vTargetPos)) continue;
 							if (!g_bL4D2Version && !IsVisibleToPlayer(vClientEyePos, i)) continue;
 
 							degree = GetFovAngle(client, i);
@@ -3157,7 +3161,7 @@ void PlayerMarkHint_Survivor(int client)
 					GetClientEyePosition(i, vTargetPos);
 					if( IsWithInRange(vClientPos, vTargetPos, g_fSurvivorMarkUseRange[L4D_TEAM_SURVIVOR-2]) == false ) continue;
 					//if(!IsVisibleToPlayer(vClientEyePos, i)) continue;
-					if (g_bL4D2Version && !L4D2_IsVisibleToPlayer(client, L4D_TEAM_SURVIVOR, L4D_TEAM_SURVIVOR, 0, vTargetPos)) continue;
+					if (g_bL4D2Version && !L4D2_IsVisibleToPlayer(client, L4D_TEAM_SURVIVOR, 0, 0, vTargetPos)) continue;
 					if (!g_bL4D2Version && !IsVisibleToPlayer(vClientEyePos, i)) continue;
 
 					degree = GetFovAngle(client, i);
@@ -3359,7 +3363,7 @@ void PlayerMarkHint_Infected(int client)
 			{
 				GetClientEyePosition(i, vTargetPos);
 				if(IsWithInRange(vClientPos, vTargetPos, g_fSurvivorMarkUseRange[L4D_TEAM_INFECTED-2]) == false) continue;
-				if (g_bL4D2Version && !L4D2_IsVisibleToPlayer(client, L4D_TEAM_INFECTED, L4D_TEAM_SURVIVOR, 0, vTargetPos)) continue;
+				if (g_bL4D2Version && !L4D2_IsVisibleToPlayer(client, L4D_TEAM_INFECTED, 0, 0, vTargetPos)) continue;
 				if (!g_bL4D2Version && !IsVisibleToPlayer(vClientEyePos, i)) continue;
 
 				degree = GetFovAngle(client, i);
