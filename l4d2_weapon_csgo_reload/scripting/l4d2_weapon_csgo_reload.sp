@@ -375,7 +375,7 @@ public void OnClientPutInServer(int client)
 		SafeProxy_SetPropCallback(client, "m_iAmmo", OnSendAmmoDisplay, client, L4D2_AmmoType_M60);
 		SafeProxy_SetPropCallback(client, "m_iAmmo", OnSendAmmoDisplay, client, L4D2_AmmoType_HuntingRifle);
 		SafeProxy_SetPropCallback(client, "m_iAmmo", OnSendAmmoDisplay, client, L4D2_AmmoType_SniperRifle);
-		SafeProxy_SetPropCallback(client, "m_iAmmo", OnSendAmmoDisplay, client,  L4D2_AmmoType_GrenadeLauncher);
+		SafeProxy_SetPropCallback(client, "m_iAmmo", OnSendAmmoDisplay, client, L4D2_AmmoType_GrenadeLauncher);
 	}
 	else
 	{
@@ -929,7 +929,7 @@ bool IsInifiniteAmmo(WeaponID weaponid)
 
 bool IsValidEntityIndex(int entity)
 {
-    return (MaxClients+1 <= entity <= GetMaxEntities());
+    return (MaxClients+1 <= entity <= MAXENTITIES);
 }
 
 void SetWeaponData()

@@ -7,7 +7,8 @@
     L4D2
     ```
 
-* [Video | 影片展示](https://youtu.be/JqhY-ubmoLo)
+* Video | 影片展示
+<br/>[![封面](https://img.youtube.com/vi/JqhY-ubmoLo/0.jpg)](https://youtu.be/JqhY-ubmoLo)
 
 * Image | 圖示
     * Before (裝此插件之前-官方的裝彈方式)

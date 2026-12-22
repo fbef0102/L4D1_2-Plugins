@@ -134,7 +134,7 @@ jobs:
             git tag -d "$PREV_TAG_NAME" || true
           fi
 
-      - name: Prepare env
+      - name: Git history
         run: |
           echo "DATETIME=$(date +'%Y_%m_%d_%H%M')" >> $GITHUB_ENV
           
@@ -170,7 +170,7 @@ jobs:
           echo "$CLEANED_LOG" >> $GITHUB_ENV
           echo "$delimiter" >> $GITHUB_ENV
 
-      - name: Prepare env
+      - name: Get timestamp
         run: |
           echo "DATETIME=$(date +'%Y_%m_%d_%H%M')" >> $GITHUB_ENV
           

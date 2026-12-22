@@ -1,7 +1,8 @@
 # Description | 內容
 Prevent finale softlocks when maps use ForceFinaleStart because not all survivors are in FINALE attribute area
 
-* [Video | 影片展示](https://youtu.be/7SCPHQQAF_M)
+* Video | 影片展示
+<br/>[![封面](https://img.youtube.com/vi/7SCPHQQAF_M/0.jpg)](https://youtu.be/7SCPHQQAF_M)
 
 * Apply to | 適用於
     ```
