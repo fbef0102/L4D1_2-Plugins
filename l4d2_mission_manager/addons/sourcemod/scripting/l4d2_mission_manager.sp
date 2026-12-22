@@ -11,7 +11,7 @@ public Plugin myinfo = {
 	name = "[L4D1/2] Mission Manager",
 	author = "Rikka0w0, Harry",
 	description = "Mission manager for L4D2, provide information about map orders for other plugins",
-	version = "v2.1h - 2026/9/21",
+	version = "v2.2h - 2026/12/22",
 	url = "https://github.com/fbef0102/L4D1_2-Plugins/tree/master/l4d2_mission_manager"
 }
 
@@ -1099,12 +1099,13 @@ SMCResult MissionParser_NewSection(SMCParser smc, const char[] name, bool opt_qu
 		case MPS_ROOT: {
 			if(strcmp("mission", name, false)==0) {
 				g_MissionParser_State = MPS_MISSION;
-				//PrintToServer("Entering modes section");
+				//PrintToServer("Entering root section");
 			} else {
-				g_MissionParser_UnknownPreState = g_MissionParser_State;
-				g_MissionParser_UnknownCurLayer = 1;
-				g_MissionParser_State = MPS_UNKNOWN;
-				//PrintToServer("MissionParser_NewSection found an unknown structure: %s",name);
+				//g_MissionParser_UnknownPreState = g_MissionParser_State;
+				//g_MissionParser_UnknownCurLayer = 1;
+				//g_MissionParser_State = MPS_UNKNOWN;
+				g_MissionParser_State = MPS_MISSION;
+				//PrintToServer("Entering root section, new structure: %s",name);
 			}
 		}
 		case MPS_MISSION: {
@@ -1115,7 +1116,7 @@ SMCResult MissionParser_NewSection(SMCParser smc, const char[] name, bool opt_qu
 				g_MissionParser_UnknownPreState = g_MissionParser_State;
 				g_MissionParser_UnknownCurLayer = 1;
 				g_MissionParser_State = MPS_UNKNOWN;
-				//PrintToServer("MissionParser_NewSection found an unknown structure: %s",name);
+				//PrintToServer("MissionParser_NewSection MPS_MISSION, found an unknown structure: %s",name);
 			}
 		}
 		case MPS_MODES: {
@@ -1124,7 +1125,7 @@ SMCResult MissionParser_NewSection(SMCParser smc, const char[] name, bool opt_qu
 				g_MissionParser_UnknownPreState = g_MissionParser_State;
 				g_MissionParser_UnknownCurLayer = 1;
 				g_MissionParser_State = MPS_UNKNOWN;
-				//PrintToServer("MissionParser_NewSection found an unknown structure: %s",name);
+				//PrintToServer("MissionParser_NewSection MPS_MODES, found an unknown structure: %s",name);
 			} else {
 				delete g_aMissionParser_MapIndex;
 				delete g_aMissionParser_MapName;
@@ -1150,7 +1151,7 @@ SMCResult MissionParser_NewSection(SMCParser smc, const char[] name, bool opt_qu
 				g_MissionParser_UnknownPreState = g_MissionParser_State;
 				g_MissionParser_UnknownCurLayer = 1;
 				g_MissionParser_State = MPS_UNKNOWN;
-				//PrintToServer("MissionParser_NewSection found an unknown structure: %s",name);
+				//PrintToServer("MissionParser_NewSection MPS_GAMEMODE, found an unknown structure: %s",name);
 			}
 		}
 		case MPS_MAP: {
@@ -1158,7 +1159,7 @@ SMCResult MissionParser_NewSection(SMCParser smc, const char[] name, bool opt_qu
 			g_MissionParser_UnknownPreState = g_MissionParser_State;
 			g_MissionParser_UnknownCurLayer = 1;
 			g_MissionParser_State = MPS_UNKNOWN;
-			//PrintToServer("MissionParser_NewSection found an unknown structure: %s",name);
+			//PrintToServer("MissionParser_NewSection MPS_MAP, found an unknown structure: %s",name);
 		}
 		
 		case MPS_UNKNOWN: { // Traverse through unknown structures

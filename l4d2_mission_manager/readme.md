@@ -18,7 +18,7 @@ Mission manager for L4D2, provide information about map orders for other plugins
         * e.g. which map comes after the current one. Coop, versus, scavenge and survival modes are currently supported.
     * Install only when other plugin requires this plugin
     * It requires some time to initialize map list at first time server launch. (20 - 60 sec, and < 2 sec. next times)
-    * The plugin would auto-generate mission file in left4dead2\missions.cache folder
+    * The plugin would auto-generate mission file in `left4dead2\missions.cache` folder
         * This folder is auto-created
         * Those text files are packed inside VPK files (official maps and custom maps) and mapped to an in-game filesystem by the Source engine.
     * (L4D1) Some official mission files fail to parse due to incorrect source keyvalue format, stupid valve
@@ -28,6 +28,33 @@ Mission manager for L4D2, provide information about map orders for other plugins
 * Require | 必要安裝
     1. [left4dhooks](https://forums.alliedmods.net/showthread.php?t=321696)
     2. [[INC] localizer](https://github.com/dragokas/SM-Localizer/)
+
+* Directory Structure | 檔案結構
+	```php
+    /
+    ├── addons/sourcemod/
+    │        ├── plugins/
+    │        │   └── sm_l4d_mapchanger.smx            # Compiled plugin | 已編譯的插件
+    │        ├── scripting/
+    │        │   └── sm_l4d_mapchanger.sp             # Source code | 源碼
+    │        └── translations/                        # Multi-language translation | 翻譯多國語言
+    │            │── maps_displayname.phrases.phrases.txt    
+    │            │── maps_map.phrases.txt    
+    │            │── missions_displaytitle.phrases.txt    
+    │            └── missions_name.phrases.txt    
+    └── missions.cache/                 # Auto-generated mission files (copy) | 自動生成的地圖文件 (抄本)
+         ├── l4d1_official/             # Official L4D1 mission files (copy) | 官方 L4D1 地圖文件 (抄本)
+         └── l4d2_official/             # Official L4D2 mission files (copy) | 官方 L4D2 地圖文件 (抄本)
+    ```
+
+* <details><summary>Related Plugin | 相關插件</summary>
+
+    1. [sm_l4d_mapchanger](https://github.com/fbef0102/Game-Private_Plugin/tree/main/L4D_插件/Map_%E9%97%9C%E5%8D%A1/sm_l4d_mapchanger): Force change to next mission when current mission(final stage) end + Force change to next level when survivors wipe out + Vote to next map (Apply to Versus/Survival/Scavenge).
+        * 最後一關結束時自動換圖 + 滅團N次後自動切換到下一個關卡 + 玩家投票下一張地圖 (生存/對抗/清道夫模式也適用)
+
+    1. [sm_l4d_mapchanger](https://github.com/fbef0102/Game-Private_Plugin/tree/main/L4D_插件/Map_%E9%97%9C%E5%8D%A1/sm_l4d_mapchanger): Force change to next mission when current mission(final stage) end + Force change to next level when survivors wipe out + Vote to next map (Apply to Versus/Survival/Scavenge).
+        * 最後一關結束時自動換圖 + 滅團N次後自動切換到下一個關卡 + 玩家投票下一張地圖 (生存/對抗/清道夫模式也適用)
+</details>
 
 * FAQ
     1. <details><summary>Why there are erros in logs\l4d2_mission_manager.log?</summary>
@@ -70,29 +97,10 @@ Mission manager for L4D2, provide information about map orders for other plugins
         ```
 </details>
 
-* <details><summary>API | 串接</summary>
-
-    * [l4d2_mission_manager.inc](scripting/include/l4d2_mission_manager.inc)
-        ```php
-        library name: l4d2_mission_manager
-        ```
-</details>
-
-* Translation Support | 支援翻譯
-    ```
-    translations/maps_displayname.phrases.txt
-    translations/maps_map.phrases.txt
-    translations/missions_displaytitle.phrases.txt
-    translations/missions_name.phrases.txt
-    ```
-
-* <details><summary>Related Plugin | 相關插件</summary>
-
-    1. [sm_l4d_mapchanger](https://github.com/fbef0102/Game-Private_Plugin/tree/main/L4D_插件/Map_%E9%97%9C%E5%8D%A1/sm_l4d_mapchanger): Force change to next mission when current mission(final stage) end + Force change to next level when survivors wipe out + Vote to next map (Apply to Versus/Survival/Scavenge).
-        > 最後一關結束時自動換圖 + 滅團N次後自動切換到下一個關卡 + 玩家投票下一張地圖 (生存/對抗/清道夫模式也適用)
-</details>
-
 * <details><summary>Changelog | 版本日誌</summary>
+
+    * v2.2h (2026-12-22)
+        * Fixed unable to parse some custom maps that use different root name in the mission file.
 
     * v2.1h (2026-9-21)
     * v2.0h (2026-9-20)
