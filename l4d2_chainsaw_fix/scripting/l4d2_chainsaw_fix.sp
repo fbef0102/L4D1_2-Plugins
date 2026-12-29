@@ -2,10 +2,14 @@
 #pragma newdecls required
 
 #include <sourcemod>
+#include <sdktools>
 #include <sdkhooks>
 #include <dhooks>
 
+#define MAXENTITIES                   2048
+
 bool bLate;
+bool g_bIsChainsaw[MAXENTITIES+1];
 public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int err_max)
 {
 	EngineVersion test = GetEngineVersion();
@@ -63,6 +67,14 @@ void LateLoad()
             continue;
 
         OnClientPutInServer(client);
+    }
+
+    // chainsaws created before the plugin was loaded
+    int entity = -1;
+    while ((entity = FindEntityByClassname(entity, "weapon_chainsaw")) != -1)
+    {
+        if (IsValidEntityIndex(entity))
+            g_bIsChainsaw[entity] = true;
     }
 }
 
@@ -132,8 +144,6 @@ MRESReturn SoundChangePitch(int pThis, DHookReturn hReturn, DHookParam hParams)
 //   }
 // }
 
-#define MAXENTITIES                   2048
-bool g_bIsChainsaw[MAXENTITIES+1];
 public void OnEntityCreated(int entity, const char[] classname)
 {
     if (!IsValidEntityIndex(entity))
