@@ -115,11 +115,11 @@ float g_fItemHintCoolDown, g_fSpotMarkCoolDown, g_fInfectedMarkCoolDown, g_fSurv
 	g_fSurvivorMarkUseRange[2], g_fSurvivorMarkGlowTimer[2], g_fSurvivorMarkFov[2],
 	g_fSurvivorMarkSpriteTimer[2], g_fSurvivorMarkSpriteScale[2];
 
-char g_sItemInstructorColor[12], g_sItemInstructorIcon[16], g_sSpotMarkRingCvarColor[12], g_sSpotMarkSpriteColor[12], g_sItemUseSound[100],
-	g_sSpotMarkUseSound[100], g_sSpotMarkInstructorColor[12], g_sSpotMarkInstructorIcon[16], g_sSpotMarkSpriteModel[PLATFORM_MAX_PATH], g_sSpotMarkParticle[PLATFORM_MAX_PATH],
-	g_sInfectedMarkUseSound[100], g_sInfectedMarkGlowColor[12], g_sInfectedMarkSpriteColor[12], g_sInfectedMarkInstructorColor[12], g_sInfectedMarkInstructorIcon[16],
+char g_sItemInstructorColor[12], g_sItemInstructorIcon[64], g_sSpotMarkRingCvarColor[12], g_sSpotMarkSpriteColor[12], g_sItemUseSound[100],
+	g_sSpotMarkUseSound[100], g_sSpotMarkInstructorColor[12], g_sSpotMarkInstructorIcon[64], g_sSpotMarkSpriteModel[PLATFORM_MAX_PATH], g_sSpotMarkParticle[PLATFORM_MAX_PATH],
+	g_sInfectedMarkUseSound[100], g_sInfectedMarkGlowColor[12], g_sInfectedMarkSpriteColor[12], g_sInfectedMarkInstructorColor[12], g_sInfectedMarkInstructorIcon[64],
 	g_sInfectedMarkSpriteModel[PLATFORM_MAX_PATH],
-	g_sSurvivorMarkUseSound[2][100], g_sSurvivorMarkGlowColor[2][12], g_sSurvivorMarkSpriteColor[2][12], g_sSurvivorMarkInstructorColor[2][12], g_sSurvivorMarkInstructorIcon[2][16],
+	g_sSurvivorMarkUseSound[2][100], g_sSurvivorMarkGlowColor[2][12], g_sSurvivorMarkSpriteColor[2][12], g_sSurvivorMarkInstructorColor[2][12], g_sSurvivorMarkInstructorIcon[2][64],
 	g_sSurvivorMarkSpriteModel[2][PLATFORM_MAX_PATH];
 
 bool g_bCvarCMDEnable, g_bItemInstructorHint, 
@@ -1419,8 +1419,7 @@ void CreateEntityModelGlow(int client, int iEntity, const char[] sEntModelName, 
 
 	int entity;
 	float vPos[3], vAng[3];
-	GetEntPropVector(iEntity, Prop_Send, "m_vecOrigin", vPos);
-	GetEntPropVector(iEntity, Prop_Send, "m_angRotation", vAng);
+	GetItemWorldPosition(iEntity, vPos, vAng);
 	if(!g_bL4D2Version)
 	{
 		// codes from L4D1 Glow Item (White): https://forums.alliedmods.net/showthread.php?t=334222
@@ -2708,7 +2707,9 @@ bool CheckIfEntitySafe(int entity)
 void CreateInstructorHint(int client, const float vOrigin[3], const char[] sItemPhrase, int iEntity, EHintType type, int iMarkerTeam)
 {
 	static char sTargetName[64], sCaption[128];
-	Format(sTargetName, sizeof(sTargetName), "%i_%.0f", client, GetEngineTime());
+	static int iHintCount;
+	// must be unique, two marks within the same second would otherwise share one target
+	FormatEx(sTargetName, sizeof(sTargetName), "%i_%i", client, ++iHintCount);
 
 	switch(type)
 	{
@@ -2918,6 +2919,21 @@ void RemoveInfoTarget(int iEntity, int iMarkerTeam)
 	if (IsValidEntRef(info_target))
 	{
 		RemoveEntity(info_target);
+	}
+}
+
+// m_vecOrigin / m_angRotation are relative to the parent if the item is attached to something (elevator, train, etc.)
+void GetItemWorldPosition(int entity, float vPos[3], float vAng[3])
+{
+	if (HasEntProp(entity, Prop_Data, "m_pParent") && GetEntPropEnt(entity, Prop_Data, "m_pParent") > 0)
+	{
+		GetEntPropVector(entity, Prop_Data, "m_vecAbsOrigin", vPos);
+		GetEntPropVector(entity, Prop_Data, "m_angAbsRotation", vAng);
+	}
+	else
+	{
+		GetEntPropVector(entity, Prop_Send, "m_vecOrigin", vPos);
+		GetEntPropVector(entity, Prop_Send, "m_angRotation", vAng);
 	}
 }
 
@@ -3283,8 +3299,8 @@ void PlayerMarkHint_Survivor(int client)
 
 					if(g_bL4D2Version && g_bItemInstructorHint)
 					{
-						float vEndPos[3];
-						GetEntPropVector(iEntity, Prop_Send, "m_vecOrigin", vEndPos);
+						float vEndPos[3], vItemAng[3];
+						GetItemWorldPosition(iEntity, vEndPos, vItemAng);
 						vEndPos[2] = vEndPos[2] + fHeight;
 						CreateInstructorHint(client, vEndPos, sItemPhrase, iEntity, eItemHint, L4D_TEAM_SURVIVOR);
 					}
@@ -3471,8 +3487,8 @@ void PlayerMarkHint_Infected(int client)
 
 							if(g_bL4D2Version && g_bItemInstructorHint)
 							{
-								float vEndPos[3];
-								GetEntPropVector(iEntity, Prop_Send, "m_vecOrigin", vEndPos);
+								float vEndPos[3], vItemAng[3];
+								GetItemWorldPosition(iEntity, vEndPos, vItemAng);
 								vEndPos[2] = vEndPos[2] + fHeight;
 								CreateInstructorHint(client, vEndPos, sItemPhrase, iEntity, eItemHint, L4D_TEAM_INFECTED);
 							}

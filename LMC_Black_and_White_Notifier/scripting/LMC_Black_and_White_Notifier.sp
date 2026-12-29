@@ -736,7 +736,7 @@ int L4D_GetMaxReviveCount()
 
 Action CheckBlackAndWhiteGlows_Timer(Handle timer)
 {
-	if(!bGlowEnabled) return Plugin_Continue;
+	if(!bEnabled && !bGlowEnabled) return Plugin_Continue;
 
 	int iEntity = -1;
 	bool lastLife;
@@ -748,7 +748,10 @@ Action CheckBlackAndWhiteGlows_Timer(Handle timer)
 
 		lastLife = (Heartbeat_GetRevives(client) >= L4D_GetMaxReviveCount() && L4D_GetMaxReviveCount() > 0);
 
-		if(g_bGlow[client] && (lastLife == false || L4D_IsPlayerIncapacitated(client)) )
+		// no longer black & white without a heal (e.g. cheats, other plugins), don't announce it on a later heal
+		if(lastLife == false) g_bBW[client] = false;
+
+		if(bGlowEnabled && g_bGlow[client] && (lastLife == false || L4D_IsPlayerIncapacitated(client)) )
 		{
 			g_bGlow[client] = false;
 			if(bLMC_Available)

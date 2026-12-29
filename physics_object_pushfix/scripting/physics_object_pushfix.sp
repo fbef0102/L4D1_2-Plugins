@@ -26,6 +26,8 @@
 
 #define PLUGIN_VERSION	"1.1h-2026/2/11"
 
+bool g_bLateLoad;
+
 public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int err_max)
 {
 	EngineVersion Engine = GetEngineVersion();
@@ -35,6 +37,7 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int err_max
 		return APLRes_SilentFailure;
 	}
 
+	g_bLateLoad = late;
 	return APLRes_Success;
 }
 
@@ -92,6 +95,22 @@ public void OnMapStart()
 	{
 		iModelIndex = PrecacheModel(g_sPropModels[i], true);
 		g_iPropModelIndex[i] = (iModelIndex != 0 ? iModelIndex : -1);// failsafe
+	}
+
+	// props created before the plugin was loaded (needs the model indexes above)
+	if(g_bLateLoad)
+	{
+		g_bLateLoad = false;
+
+		char classname[64];
+		for(int entity = MaxClients + 1; entity <= MAX_EDICTS; entity++)
+		{
+			if(!IsValidEntity(entity))
+				continue;
+
+			GetEntityClassname(entity, classname, sizeof(classname));
+			OnEntityCreated(entity, classname);
+		}
 	}
 }
 

@@ -594,10 +594,10 @@ public void OnPluginStart()
 	
 	HookEvent("tongue_grab",				Event_TongueGrab,				EventHookMode_Post);
 	HookEvent("tongue_pull_stopped",		Event_TonguePullStopped);
-	//HookEvent("tongue_release",				Event_TongueRelease,			EventHookMode_Post);
 	HookEvent("choke_start",				Event_ChokeStart,				EventHookMode_Post);
 	HookEvent("choke_stopped",				Event_ChokeStop,				EventHookMode_Post);
-	if(!g_bL4D2Version) HookEvent("tongue_release",		Event_TongueRelease_L4D1,		EventHookMode_Post);
+	if(g_bL4D2Version) HookEvent("tongue_release",		Event_TongueRelease,			EventHookMode_Post);
+	else HookEvent("tongue_release",		Event_TongueRelease_L4D1,		EventHookMode_Post);
 	if(g_bL4D2Version) 
 	{
 		HookEvent("jockey_ride",				Event_JockeyRide,				EventHookMode_Post);
@@ -1180,7 +1180,11 @@ void Event_PlayerSpawn(Event event, const char[] name, bool dontBroadcast)
 		g_fPouncePosition[client][1] = 0.0;
 		g_fPouncePosition[client][2] = 0.0;
 
-		if(g_bSpawnFromGhost[client] == false) ResetHunter(client);
+		if(g_bSpawnFromGhost[client] == false)
+		{
+			ResetHunter(client);
+			g_iHunterLastHealth[client] = 0; // left over if the previous infected in this slot was removed without dying
+		}
 	}
 	else if(g_bL4D2Version && zClass == ZC_JOCKEY)
 	{
@@ -1190,7 +1194,11 @@ void Event_PlayerSpawn(Event event, const char[] name, bool dontBroadcast)
 		g_fPouncePosition[client][1] = 0.0;
 		g_fPouncePosition[client][2] = 0.0;
 
-		if(g_bSpawnFromGhost[client] == false) ResetHunter(client);
+		if(g_bSpawnFromGhost[client] == false)
+		{
+			ResetHunter(client);
+			g_iHunterLastHealth[client] = 0; // left over if the previous infected in this slot was removed without dying
+		}
 	}
 	else if(g_bL4D2Version && zClass == ZC_CHARGER)
 	{
@@ -1381,7 +1389,7 @@ void HandleEvent_PlayerDeath(int userid, int attackerid, const char[] weapon_typ
 							( GetEngineTime() - g_fPinTime[victim][0]),
 							-1.0,
 							false,
-							true
+							headshot
 						);
 				}
 			}
@@ -2701,15 +2709,27 @@ void Event_TonguePullStopped (Event event, const char[] name, bool dontBroadcast
 	g_iSmokerVictim[smoker] = 0;
 }
 
-/*void Event_TongueRelease(Event event, const char[] name, bool dontBroadcast) 
+// l4d2: fired in all cases where the tongue releases a victim, including when it breaks with no one stopping it
+// wait a frame so tongue_pull_stopped/choke_stopped and player_death are handled first (they still need g_iSmokerVictim)
+void Event_TongueRelease(Event event, const char[] name, bool dontBroadcast) 
 {
 	int smoker = GetClientOfUserId( event.GetInt("userid") );
-	int victim = GetClientOfUserId( event.GetInt("victim") );
-	
-	if ( !IS_VALID_SURVIVOR(victim) || !IS_VALID_INFECTED(smoker) ) { return ;}
+	if ( !IS_VALID_INFECTED(smoker) ) { return; }
 
-	//LogError("Event_TongueRelease smoker %N, victim: %N", smoker, victim);
-}*/
+	RequestFrame(OnNextFrame_TongueRelease, event.GetInt("userid"));
+}
+
+void OnNextFrame_TongueRelease(int userid)
+{
+	int smoker = GetClientOfUserId(userid);
+	if ( !IS_VALID_INFECTED(smoker) || !IsPlayerAlive(smoker) ) { return; }
+
+	// still holding someone
+	if ( GetEntPropEnt(smoker, Prop_Send, "m_tongueVictim") > 0 ) { return; }
+
+	// the pull is over, don't credit a later kill of this smoker as a clear
+	g_iSmokerVictim[smoker] = 0;
+}
 
 void Event_TongueGrab (Event event, const char[] name, bool dontBroadcast) 
 {
@@ -2956,6 +2976,15 @@ Action Timer_CheckAlarm (Handle timer, int entity)
 		int testEntity;
 		int survivor = -1;
 		
+		// every hit / touch starts its own timer, the first match already handled this alarm
+		FormatEx(car_key, sizeof(car_key), "%x", entity);
+		if ( !g_hCarTrie.GetValue(car_key, survivor) ) { return Plugin_Continue; }
+		
+		// remove car
+		RemoveFromTrie(g_hCarTrie, car_key);
+		SDKUnhook(entity, SDKHook_OnTakeDamagePost, OnTakeDamage_CarPost);
+		SDKUnhook(entity, SDKHook_TouchPost, OnTouch_CarPost);
+		
 		// remove car glass
 		FormatEx(car_key, sizeof(car_key), "%x_A", entity);
 		if ( g_hCarTrie.GetValue(car_key, testEntity) )
@@ -2970,15 +2999,6 @@ Action Timer_CheckAlarm (Handle timer, int entity)
 			RemoveFromTrie(g_hCarTrie, car_key);
 			SDKUnhook(testEntity, SDKHook_OnTakeDamagePost, OnTakeDamage_CarGlassPost);
 			SDKUnhook(testEntity, SDKHook_TouchPost, OnTouch_CarGlassPost);
-		}
-		
-		// remove car
-		FormatEx(car_key, sizeof(car_key), "%x", entity);
-		if ( g_hCarTrie.GetValue(car_key, survivor) )
-		{
-			RemoveFromTrie(g_hCarTrie, car_key);
-			SDKUnhook(entity, SDKHook_OnTakeDamagePost, OnTakeDamage_CarPost);
-			SDKUnhook(entity, SDKHook_TouchPost, OnTouch_CarPost);
 		}
 		
 		// check for infected assistance
