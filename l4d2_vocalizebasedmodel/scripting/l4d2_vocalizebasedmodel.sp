@@ -250,8 +250,9 @@ MRESReturn Hook_AcceptInput_SpeakConcept(int pThis, DHookReturn hReturn, DHookPa
 		hParams.GetObjectVarString(4, 0, ObjectValueType_String, sFull, sizeof(sFull));
 
 	// Map events are sent by an entity (button, trigger, relay...), VScript by nobody or by the survivor themself
+	// Orators always get the normal check: their caller can be empty on map events too
 	int caller = hParams.IsNull(3) ? client : hParams.Get(3);
-	bool bScript = hParams.IsNull(3) || (pThis == client && caller == client);
+	bool bScript = pThis == client && caller == client;
 
 	int bits;
 	bool bKnown = GetAnswers(sFull, bits);
